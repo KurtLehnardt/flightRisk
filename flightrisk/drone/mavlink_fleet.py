@@ -171,6 +171,8 @@ from flightrisk.drone.snapshot import (
     TelemetrySnapshot,
     reading,
 )
+from flightrisk.params import table as _registry
+from flightrisk.params.defaults import model_choice, model_default, model_flag
 
 logger = logging.getLogger(__name__)
 
@@ -214,7 +216,7 @@ _VERTICAL = {"up": 1.0, "down": -1.0}
 _HORIZONTAL = {"forward": (0.0, 1.0), "back": (0.0, -1.0), "right": (1.0, 0.0), "left": (-1.0, 0.0)}
 _POLL_S = 0.1
 _TAKEOFF_RETRY_S = 2.0
-_HEADING_TOLERANCE_DEG = 10.0
+_HEADING_TOLERANCE_DEG = model_default("move.heading_tolerance_deg", _registry.G)
 _DETAIL_MAX = 600
 #: Takeoff height range (metres): above ground effect, below any sensible slot.
 _TAKEOFF_ALT_RANGE_M = (2.0, 20.0)
@@ -224,7 +226,7 @@ SENSING_NONE = "none"
 #: stepped sensor, or the operator switched sensing off).
 _NEEDS_AVOIDANCE_MODES = frozenset({SENSING_NONE, "autopilot"})
 #: A vehicle that stays within this radius counts as not moving.
-_STATIONARY_RADIUS_M = 0.5
+_STATIONARY_RADIUS_M = model_default("move.stationary_radius_cm", _registry.G) / 100
 #: Logged once when stepped sensing is told to an ArduCopter whose link cannot
 #: turn it in place (no ``yaw_to``): the edge flies, but cuts every lane the
 #: vehicle is not already facing. Configuring the autopilot's avoidance does
@@ -250,50 +252,65 @@ NO_AVOIDANCE_CANNOT_YAW_REMEDY = (
     "this ArduCopter does not already face"
 )
 
+def _failsafe_spelling(loss_action: str) -> str:
+    """The ``failsafe_action`` of a ``link.loss_action`` value: the registry spells the return ``return``, the
+    options and ``--failsafe-action`` spell it ``rtl``. Inverted from today's reader of the flag."""
+    return {row: today for today, row in _registry.TODAY_READS["--failsafe-action"].values.items()}[loss_action]
+
+
+def _metres(row_name: str) -> float:
+    """The generic multirotor default of a centimetre row (or cm/s row) in metres (or m/s)."""
+    return model_default(row_name, _registry.G) / 100
+
+
+def _seconds(row_name: str) -> float:
+    """The generic multirotor default of a row as a float, as the options store it."""
+    return float(model_default(row_name, _registry.G))
+
 
 @dataclass(frozen=True)
 class MavlinkFleetOptions:
     """Settings of one MAVLink fleet drone. The defaults are deliberately conservative."""
 
     #: Height the takeoff climbs to before the executor climbs to the slot.
-    takeoff_alt_m: float = 5.0
+    takeoff_alt_m: float = _metres("takeoff.height_cm")
     #: Horizontal cruise speed requested from the autopilot.
-    speed_mps: float = 3.0
+    speed_mps: float = _metres("move.speed_cm_s")
     #: Compass bearing of the plan's "ahead" axis; None uses the vehicle's
     #: heading at takeoff.
     frame_heading_deg: float | None = None
     #: What link loss, low battery and a measured geofence breach do:
     #: ``rtl`` (return to launch) or ``land`` (land in place).
-    failsafe_action: str = "rtl"
+    failsafe_action: str = _failsafe_spelling(model_choice("link.loss_action", _registry.G))
     #: Refuse takeoff unless the autopilot's failsafes are configured.
-    require_failsafes: bool = True
+    require_failsafes: bool = model_flag("link.require_failsafes", _registry.G)
     min_satellites: int = DEFAULT_MIN_SATELLITES
     #: Telemetry older than this means the autopilot link is down.
-    stale_after_s: float = 3.0
-    takeoff_timeout_s: float = 60.0
+    stale_after_s: float = _seconds("link.drone_stale_s")
+    takeoff_timeout_s: float = _seconds("takeoff.reply_timeout_s")
     #: Horizontal arrival radius of a position target (smaller for short moves).
-    arrival_radius_m: float = 1.0
+    arrival_radius_m: float = _metres("move.arrival_radius_cm")
     #: Vertical arrival tolerance.
-    arrival_alt_m: float = 0.7
+    arrival_alt_m: float = _metres("move.arrival_alt_cm")
     #: Added to twice the expected time of a move to make its deadline.
-    move_timeout_margin_s: float = 20.0
+    move_timeout_margin_s: float = _seconds("move.timeout_margin_s")
     #: Degrees per second assumed for a rotation's deadline.
-    yaw_rate_dps: float = 30.0
+    yaw_rate_dps: float = _seconds("move.yaw_rate_dps")
     #: How often failsafe parameters are read again while on the ground.
     param_refresh_s: float = 30.0
     #: How far outside the geofence the measured position may be before the
     #: edge lands for a breach (GPS noise allowance), in centimetres.
-    fence_breach_margin_cm: float = 300.0
+    fence_breach_margin_cm: float = _seconds("envelope.fence_breach_margin_cm")
     #: The autopilot's MAVLink system id; the preflight refuses another one
     #: (None skips the check). Every factory autopilot is 1.
     sysid: int | None = DEFAULT_SYSID
     #: A return to launch the autopilot has not entered within this many
     #: seconds (refused, or no position for it) is replaced by a landing.
-    rtl_accept_s: float = 5.0
+    rtl_accept_s: float = _seconds("link.rtl_accept_s")
     #: A move that misses its deadline returns STOPPED_SHORT (with onboard
     #: avoidance) only when the vehicle has stayed within half a metre for
     #: this many seconds. Not tuned on a real aircraft.
-    stationary_s: float = 3.0
+    stationary_s: float = _seconds("move.stationary_s")
 
     def __post_init__(self) -> None:
         if self.failsafe_action not in FAILSAFE_ACTIONS:

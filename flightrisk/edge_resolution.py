@@ -815,6 +815,88 @@ def _refuse_shadowed(resolution: EdgeResolution, row: str, value: Any, flown: An
         )))
 
 
+#: The registry row each ``MavlinkFleetOptions`` setting of the edge's start reads (EDGE-2). The frame
+#: heading and the system id have no row and keep today's readers.
+MAVLINK_ROWS: Mapping[str, str] = MappingProxyType({
+    "takeoff_alt_m": "takeoff.height_cm",
+    "speed_mps": "move.speed_cm_s",
+    "failsafe_action": "link.loss_action",
+    "require_failsafes": "link.require_failsafes",
+    "stale_after_s": "link.drone_stale_s",
+    "takeoff_timeout_s": "takeoff.reply_timeout_s",
+    "arrival_radius_m": "move.arrival_radius_cm",
+    "arrival_alt_m": "move.arrival_alt_cm",
+    "move_timeout_margin_s": "move.timeout_margin_s",
+    "yaw_rate_dps": "move.yaw_rate_dps",
+    "fence_breach_margin_cm": "envelope.fence_breach_margin_cm",
+    "rtl_accept_s": "link.rtl_accept_s",
+    "stationary_s": "move.stationary_s",
+})
+
+#: The ``MavlinkFleetOptions`` settings stored in metres (or m/s) whose rows are in centimetres (or cm/s).
+_MAVLINK_METRES = frozenset({"takeoff_alt_m", "speed_mps", "arrival_radius_m", "arrival_alt_m"})
+
+
+def _loss_action_spelling() -> Mapping[str, str]:
+    """``failsafe_action`` spelling of each ``link.loss_action`` value (``return`` is ``rtl``)."""
+    from flightrisk.params.table import TODAY_READS
+
+    return {row: today for today, row in TODAY_READS["--failsafe-action"].values.items()}
+
+
+def _mavlink_option(name: str, row_value: Any) -> Any:
+    """A resolved row value of ``MAVLINK_ROWS`` in the unit and spelling of the ``MavlinkFleetOptions`` setting."""
+    if name == "failsafe_action":
+        return _loss_action_spelling()[row_value]
+    if name == "require_failsafes":
+        return row_value
+    return row_value / 100 if name in _MAVLINK_METRES else float(row_value)
+
+
+def _mavlink_row_value(name: str, option: Any) -> Any:
+    """Today's ``MavlinkFleetOptions`` setting in its row's unit and spelling, for ``_refuse_shadowed``."""
+    if name == "failsafe_action":
+        return {today: row for row, today in _loss_action_spelling().items()}.get(option, option)
+    if name == "require_failsafes":
+        return option
+    return option * 100.0 if name in _MAVLINK_METRES else option
+
+
+def mavlink_arguments(resolution: EdgeResolution, today: Mapping[str, Any],
+                      explicit: frozenset[str] = frozenset()) -> dict[str, Any]:
+    """The ``MavlinkFleetOptions`` settings of the edge's start from the resolved values (EDGE-2).
+
+    ``today`` holds the settings today's readers give (``edge_device._build_mavlink_drone``), keyed as
+    ``MAVLINK_ROWS``; it may hold only some of them. Every row of ``MAVLINK_ROWS`` the resolution holds
+    gives its setting, converted to the setting's unit and spelling, so a value of the drone's profile,
+    the params file or the launcher layer reaches the options. Three cases keep today's value:
+
+    * a value the environment or the command line set (``--speed-mps``, ``--takeoff-alt-m``,
+      ``--failsafe-action``, ``FLIGHTRISK_FAILSAFE_ACTION``), as for the envelope (``envelope_arguments``),
+      refusing the start when such a name hides a launcher or params-file value (``_refuse_shadowed``);
+    * a setting named in ``explicit``: one the command line or the environment set that the resolution
+      may not see, such as ``--allow-unverified-failsafes`` (no row's flag);
+    * a row the resolution does not hold.
+
+    The generic multirotor profile's values equal today's defaults, so a start without a launcher or
+    params-file value builds the same options as today.
+    """
+    from flightrisk.params.spec import Source
+
+    arguments = dict(today)
+    for name, row in MAVLINK_ROWS.items():
+        value = resolution.values.get(row)
+        if value is None:
+            continue
+        if Source(value.source) in (Source.ENV, Source.CLI) and name in today:
+            _refuse_shadowed(resolution, row, value, _mavlink_row_value(name, today[name]))
+            continue
+        if name in explicit and name in today:
+            continue
+        arguments[name] = _mavlink_option(name, value.value)
+    return arguments
+
+
 #: The registry row each ``FlightGuards`` setting of the edge's start reads (EDGE-2). The hover-only test
 #: (``mode.hover_test``) is a mission switch, not a drone value, and keeps today's reader.
 GUARD_ROWS: Mapping[str, str] = MappingProxyType({

@@ -16,7 +16,7 @@ from numbers import Real
 from flightrisk.params import table as _table
 from flightrisk.params.spec import ParamSpec
 
-__all__ = ["model_default", "model_range"]
+__all__ = ["model_choice", "model_default", "model_flag", "model_range"]
 
 #: ``(table the index was built from, row id -> row)``, swapped as one value.
 _index: tuple[object, Mapping[str, ParamSpec]] = ((), {})
@@ -67,4 +67,28 @@ def model_range(row_name: str, model_id: str) -> tuple[int | float, ...]:
     value = _raw_default(row_name, model_id)
     if not isinstance(value, tuple) or not value or not all(_is_number(part) for part in value):
         raise TypeError(f"registry row {row_name!r} default for {model_id!r} is not a tuple of numbers: {value!r}")
+    return value
+
+
+def model_flag(row_name: str, model_id: str) -> bool:
+    """The bool default of registry row ``row_name`` in the ``model_id`` profile column, such as a safety switch.
+
+    Raises KeyError naming the row when the row or the column is missing, and TypeError unless the default is a
+    bool.
+    """
+    value = _raw_default(row_name, model_id)
+    if not isinstance(value, bool):
+        raise TypeError(f"registry row {row_name!r} default for {model_id!r} is not a bool: {value!r}")
+    return value
+
+
+def model_choice(row_name: str, model_id: str) -> str:
+    """The text default of registry row ``row_name`` in the ``model_id`` profile column, one of the row's choices.
+
+    Raises KeyError naming the row when the row or the column is missing, and TypeError unless the default is one
+    of the row's ``choices``.
+    """
+    value = _raw_default(row_name, model_id)
+    if not isinstance(value, str) or value not in _rows()[row_name].choices:
+        raise TypeError(f"registry row {row_name!r} default for {model_id!r} is not one of its choices: {value!r}")
     return value

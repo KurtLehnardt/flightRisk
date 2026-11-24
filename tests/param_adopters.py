@@ -19,6 +19,7 @@ PARAM_ADOPTERS: dict[str, frozenset[str]] = {
         "flightrisk/drone/temp_preflight.py",
         "flightrisk/drone/autopilot.py",
         "flightrisk/drone/autopilot_fence.py",
+        "flightrisk/drone/mavlink_fleet.py",
         "flightrisk/drone/obstacle_sensor.py",
         "flightrisk/drone/lane_flight.py",
         "flightrisk/drone/tello.py",

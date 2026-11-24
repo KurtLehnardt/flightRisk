@@ -311,6 +311,14 @@ class _Default(str):
 
 class _DefaultSlot(float):
     """An ``--alt-slot`` default that can be told apart from the same value given on the command line."""
+
+
+class _DefaultOption(float):
+    """A ``--speed-mps`` or ``--takeoff-alt-m`` default, told apart from the same value given on the command line.
+
+    Its value is the ``MavlinkFleetOptions`` default, which reads the setting's registry row. Once the edge has
+    resolved its unit, a default gives way to the resolved value (``_mavlink_option_arguments``).
+    """
 # Simulated speed of the fake drone, so lane progress is visible on the map.
 _FAKE_SPEED_CM_S = 100.0
 # How long the control thread waits in each ``recv`` call.
@@ -1648,8 +1656,11 @@ def _build_parser() -> argparse.ArgumentParser:
     mav.add_argument("--frame-heading-deg", type=float, default=None,
                      help="Required: compass bearing of the plan's forward axis (0 is north). Every drone of a "
                      "fleet must use the same value, or the zones rotate into each other")
-    mav.add_argument("--speed-mps", type=float, default=3.0, help="Cruise speed in m/s (default 3, at most 15)")
-    mav.add_argument("--takeoff-alt-m", type=float, default=5.0,
+    from flightrisk.drone.mavlink_fleet import MavlinkFleetOptions
+
+    mav.add_argument("--speed-mps", type=float, default=_DefaultOption(MavlinkFleetOptions.speed_mps),
+                     help="Cruise speed in m/s (default 3, at most 15)")
+    mav.add_argument("--takeoff-alt-m", type=float, default=_DefaultOption(MavlinkFleetOptions.takeoff_alt_m),
                      help="Takeoff height in metres before the climb to the slot (default 5)")
     mav.add_argument(
         "--allow-unverified-failsafes", action="store_true",
@@ -1772,15 +1783,61 @@ def _mavlink_address(args: argparse.Namespace, environ: Any = None) -> str:
 
 
 def _failsafe_action(args: argparse.Namespace, environ: Any = None) -> str:
-    """``--failsafe-action``, else ``FLIGHTRISK_FAILSAFE_ACTION``, else ``rtl``. Raises ``ValueError``."""
+    """``--failsafe-action``, else ``FLIGHTRISK_FAILSAFE_ACTION``, else ``rtl``. Raises ``ValueError``.
+
+    Once the edge has resolved its unit (``args.edge_resolution``), the last fallback is the resolved
+    ``link.loss_action`` (``edge_resolution.mavlink_arguments``), so a launcher or params-file value counts.
+    """
     env = os.environ if environ is None else environ
     explicit = getattr(args, "failsafe_action", None)
     if explicit:
-        return str(explicit)
-    raw = (env.get(_FAILSAFE_ACTION_ENV_VAR) or "").strip().lower()
-    if raw and raw not in ("rtl", "land"):
-        raise ValueError(f"{_FAILSAFE_ACTION_ENV_VAR}={raw!r} must be rtl or land")
-    return raw or "rtl"
+        action = str(explicit)
+    else:
+        raw = (env.get(_FAILSAFE_ACTION_ENV_VAR) or "").strip().lower()
+        if raw and raw not in ("rtl", "land"):
+            raise ValueError(f"{_FAILSAFE_ACTION_ENV_VAR}={raw!r} must be rtl or land")
+        action = raw or "rtl"
+        explicit = raw
+    resolution = getattr(args, "edge_resolution", None)
+    if resolution is None:
+        return action
+    from flightrisk.edge_resolution import EdgeStartRefused, mavlink_arguments
+
+    try:
+        return mavlink_arguments(resolution, {"failsafe_action": action},
+                                 frozenset({"failsafe_action"}) if explicit else frozenset())["failsafe_action"]
+    except EdgeStartRefused as exc:
+        raise SystemExit(f"edge_device: {exc}") from None
+
+
+def _mavlink_option_arguments(args: argparse.Namespace) -> dict[str, Any]:
+    """The ``MavlinkFleetOptions`` settings of the edge's start that have a registry row.
+
+    Without a resolution they are exactly today's: the two flags, the failsafe action and the
+    failsafe check, and every other setting keeps its class default. With ``args.edge_resolution``
+    each setting of ``edge_resolution.MAVLINK_ROWS`` comes from ``edge_resolution.mavlink_arguments``;
+    a flag given on the command line, and ``--allow-unverified-failsafes``, still win.
+    Raises ``SystemExit`` on a refusal.
+    """
+    today = {
+        "takeoff_alt_m": args.takeoff_alt_m,
+        "speed_mps": args.speed_mps,
+        "failsafe_action": _failsafe_action(args),
+        "require_failsafes": not args.allow_unverified_failsafes,
+    }
+    resolution = getattr(args, "edge_resolution", None)
+    if resolution is None:
+        return today
+    from flightrisk.edge_resolution import EdgeStartRefused, mavlink_arguments
+
+    explicit = {name for name in ("takeoff_alt_m", "speed_mps") if not isinstance(today[name], _DefaultOption)}
+    explicit.add("failsafe_action")  # _failsafe_action has already resolved it.
+    if args.allow_unverified_failsafes:
+        explicit.add("require_failsafes")
+    try:
+        return mavlink_arguments(resolution, today, frozenset(explicit))
+    except EdgeStartRefused as exc:
+        raise SystemExit(f"edge_device: {exc}") from None
 
 
 def _build_mavlink_drone(args: argparse.Namespace, log: StructuredLogger) -> Any:
@@ -1790,15 +1847,18 @@ def _build_mavlink_drone(args: argparse.Namespace, log: StructuredLogger) -> Any
 
     address = _mavlink_address(args)
     autopilot = None if getattr(args, "autopilot", "auto") == "auto" else args.autopilot
-    options = MavlinkFleetOptions(
-        takeoff_alt_m=args.takeoff_alt_m,
-        speed_mps=args.speed_mps,
-        frame_heading_deg=args.frame_heading_deg,
-        failsafe_action=_failsafe_action(args),
-        require_failsafes=not args.allow_unverified_failsafes,
-        sysid=args.mavlink_sysid if args.mavlink_sysid is not None else 1,
-    )
-    if args.allow_unverified_failsafes:
+    arguments = _mavlink_option_arguments(args)
+    try:
+        options = MavlinkFleetOptions(
+            **arguments,
+            frame_heading_deg=args.frame_heading_deg,
+            sysid=args.mavlink_sysid if args.mavlink_sysid is not None else 1,
+        )
+    except ValueError as exc:
+        if getattr(args, "edge_resolution", None) is None:
+            raise
+        raise SystemExit(f"edge_device: the resolved MAVLink options are invalid: {exc}. Refusing to start.") from None
+    if not options.require_failsafes:
         log.warning("edge_mavlink_failsafes_unverified", drone_id=args.drone_id,
                     detail="autopilot failsafe parameters are NOT checked; simulation only")
     log.info("edge_source_mavlink", drone_id=args.drone_id, mavlink_address=address, autopilot=autopilot or "auto",
