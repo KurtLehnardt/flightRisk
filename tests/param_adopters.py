@@ -17,6 +17,8 @@ PARAM_ADOPTERS: dict[str, frozenset[str]] = {
         "flightrisk/drone/safety.py",
         "flightrisk/drone/flight_guards.py",
         "flightrisk/drone/temp_preflight.py",
+        "flightrisk/drone/autopilot.py",
+        "flightrisk/drone/autopilot_fence.py",
     }),
     "A4": frozenset(),
     "A5": frozenset(),

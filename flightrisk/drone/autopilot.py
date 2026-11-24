@@ -35,6 +35,10 @@ from collections.abc import Callable, Mapping
 from dataclasses import dataclass, field
 from typing import Any, Protocol, runtime_checkable
 
+from flightrisk.drone.autopilot_fence import FENCE_MARGIN_M
+from flightrisk.drone.autopilot_fence import fence_needed_m as _fence_needed_m
+from flightrisk.params import table as _registry
+
 __all__ = [
     "ARDUPILOT",
     "AUTOPILOTS",
@@ -52,6 +56,15 @@ __all__ = [
     "preflight_problems",
     "rtl_altitude_cm",
 ]
+
+
+def _registry_default(param_id: str) -> Any:
+    """The generic multirotor default of the registry row ``param_id``, looked up in the table at call time."""
+    for spec in _registry.TABLE:
+        if spec.id == param_id:
+            return spec.defaults[_registry.G]
+    raise KeyError(f"no registry row {param_id!r}")
+
 
 ARDUPILOT = "ardupilot"
 PX4 = "px4"
@@ -221,11 +234,12 @@ _PX4_BATT_ACTIONS = frozenset({2, 3})
 #: 6 disarm are refused; 2 return, 3 land.
 _PX4_LOSS_ACTIONS = frozenset({2, 3})
 
-#: The autopilot's own horizontal fence must contain the edge's square
-#: geofence (corners at sqrt(2) times the half-width) plus this margin.
-FENCE_MARGIN_M = 5.0
-#: Regulatory ceiling (AGL) no altitude fence may exceed.
-MAX_FENCE_ALT_M = 120.0
+# FENCE_MARGIN_M, the margin by which the autopilot's own horizontal fence must
+# contain the edge's square geofence, lives in flightrisk.drone.autopilot_fence
+# and is imported above.
+#: Regulatory ceiling (AGL) no altitude fence may exceed, in metres: the
+#: registry's regulatory altitude cap, converted from centimetres.
+MAX_FENCE_ALT_M = _registry_default("regulatory.altitude_cap_cm") / 100.0
 #: The system id every factory autopilot uses.
 DEFAULT_SYSID = 1
 
@@ -333,7 +347,7 @@ def failsafe_problems(
         elif not _int_in(v, allowed):
             problems.append(f"{name}={v:g}; need one of {sorted(allowed)} ({what})")
 
-    fence_needed_m = None if geofence_cm is None else math.sqrt(2) * geofence_cm / 100.0 + FENCE_MARGIN_M
+    fence_needed_m = _fence_needed_m(geofence_cm)
     ceiling_m = None if ceiling_cm is None else ceiling_cm / 100.0
 
     if autopilot == ARDUPILOT:
@@ -443,10 +457,12 @@ def failsafe_problems(
 _AP_OA_TYPES = frozenset({1, 2, 3})
 #: OA_TYPE values that include BendyRuler (which uses OA_BR_LOOKAHEAD).
 _AP_OA_BENDY_TYPES = frozenset({1, 3})
-#: Smallest keep-out distance (OA_MARGIN_MAX, metres) that counts as avoidance.
-MIN_OA_MARGIN_M = 2.0
-#: Smallest BendyRuler probe distance (OA_BR_LOOKAHEAD, metres).
-MIN_OA_LOOKAHEAD_M = 5.0
+#: Smallest keep-out distance (OA_MARGIN_MAX, metres) that counts as avoidance,
+#: from the registry row in centimetres.
+MIN_OA_MARGIN_M = _registry_default("avoid.autopilot_min_margin_cm") / 100.0
+#: Smallest BendyRuler probe distance (OA_BR_LOOKAHEAD, metres), from the
+#: registry row in centimetres.
+MIN_OA_LOOKAHEAD_M = _registry_default("avoid.autopilot_min_lookahead_cm") / 100.0
 
 #: Every parameter ``avoidance_problems`` reads, per autopilot. PX4 has none:
 #: it is never reported as avoiding, whatever its parameters say.
