@@ -161,6 +161,9 @@ COUPLING_BASELINE: dict[str, dict[tuple[str, str, str, str], int]] = {
         ('flightrisk/launcher/settings.py', 'local_tellos_without_adapter', 'name', 'tello_host'): 1,
     },
     "X-scripts": {
+        # scripts/export_phone_params.py: exports the parameter registry to the phone apps and names the Tello
+        # development profile once, to check the phone-only Tello constants against its registry defaults.
+        ('scripts/export_phone_params.py', '', 'literal', 'tello'): 1,
         # scripts/bench_telemetry_overhead.py
         ('scripts/bench_telemetry_overhead.py', 'worker', 'import', 'flightrisk.drone.tello'): 1,
         ('scripts/bench_telemetry_overhead.py', 'worker', 'name', 'FakeTelloController'): 1,
