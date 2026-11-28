@@ -1,0 +1,1361 @@
+{
+  "v": 1,
+  "spec": "docs/design/phone-mission/spec.md section 4",
+  "semantics": [
+    "Each case replays its prelude's steps (and the steps of the prelude that one extends, first), then its own steps, on one fresh reducer. Every step is checked, prelude steps included.",
+    "A step calls step(state, event, t) with nowMs = t. Steps are in time order; equal times run in list order.",
+    "'commands' is the exact list of commands other than Log, in order; a missing 'commands' means none.",
+    "'logs' (when present) is the exact list of Log commands of the step, in order, as {kind, drone, data}.",
+    "'mission', 'drones' (only the listed drones), 'land_all_enabled' and 'cap_ack' (when present) are compared after the step. A drone state is written NAME or NAME(arg).",
+    "An event {\"type\": \"Plan\", \"plan\": name} stands for Plan(plans[name]). The real plan input also carries each drone's mission items (MAVLink) or moves (Tello); the reducer passes them unchanged in Upload or Lanes, so the cases leave them out and compare Upload and Lanes by id.",
+    "A Telemetry snapshot merges into the drone's stored snapshot: a listed key replaces the stored value (null included), an unlisted key keeps it. Every key starts null."
+  ],
+  "plans": {
+    "mav1": {
+      "mission": "6f1c2a4e-0000-4000-8000-000000000001",
+      "takeoff_stagger_ms": 2000,
+      "cap_ack": false,
+      "drones": [
+        {
+          "id": "d1",
+          "kind": "mavlink",
+          "slot_cm": 1000,
+          "ceiling_cm": 1500,
+          "home_x_cm": 0,
+          "home_y_cm": 0,
+          "geofence_cm": 3000,
+          "fence_margin_cm": 300,
+          "floor_pct": 30,
+          "critical_pct": 15,
+          "battery_stale_ms": 3000,
+          "lane_items": [2, 4, 6],
+          "rtl_item": 8
+        }
+      ]
+    },
+    "mav1_cap": {
+      "mission": "6f1c2a4e-0000-4000-8000-000000000001",
+      "takeoff_stagger_ms": 2000,
+      "cap_ack": true,
+      "drones": [
+        {
+          "id": "d1",
+          "kind": "mavlink",
+          "slot_cm": 1000,
+          "ceiling_cm": 1500,
+          "home_x_cm": 0,
+          "home_y_cm": 0,
+          "geofence_cm": 3000,
+          "fence_margin_cm": 300,
+          "floor_pct": 30,
+          "critical_pct": 15,
+          "battery_stale_ms": 3000,
+          "lane_items": [2, 4, 6],
+          "rtl_item": 8
+        }
+      ]
+    },
+    "mav2": {
+      "mission": "6f1c2a4e-0000-4000-8000-000000000002",
+      "takeoff_stagger_ms": 2000,
+      "cap_ack": false,
+      "drones": [
+        {
+          "id": "d1",
+          "kind": "mavlink",
+          "slot_cm": 1000,
+          "ceiling_cm": 2000,
+          "home_x_cm": 0,
+          "home_y_cm": 0,
+          "geofence_cm": 3000,
+          "fence_margin_cm": 300,
+          "floor_pct": 30,
+          "critical_pct": 15,
+          "battery_stale_ms": 3000,
+          "lane_items": [2, 4, 6],
+          "rtl_item": 8
+        },
+        {
+          "id": "d2",
+          "kind": "mavlink",
+          "slot_cm": 1500,
+          "ceiling_cm": 2000,
+          "home_x_cm": 6000,
+          "home_y_cm": 0,
+          "geofence_cm": 3000,
+          "fence_margin_cm": 300,
+          "floor_pct": 30,
+          "critical_pct": 15,
+          "battery_stale_ms": 3000,
+          "lane_items": [2, 4, 6],
+          "rtl_item": 8
+        }
+      ]
+    },
+    "tello1": {
+      "mission": "6f1c2a4e-0000-4000-8000-000000000003",
+      "takeoff_stagger_ms": 2000,
+      "cap_ack": false,
+      "drones": [
+        {
+          "id": "t1",
+          "kind": "tello",
+          "slot_cm": 100,
+          "ceiling_cm": 160,
+          "home_x_cm": 0,
+          "home_y_cm": 0,
+          "geofence_cm": 500,
+          "fence_margin_cm": 0,
+          "floor_pct": 25,
+          "critical_pct": 15,
+          "battery_stale_ms": null,
+          "lane_items": [0, 2, 4],
+          "rtl_item": null
+        }
+      ]
+    }
+  },
+  "preludes": {
+    "mav1_ready": {
+      "steps": [
+        {"t": 0, "event": {"type": "LinkUp", "id": "d1", "kind": "mavlink"}, "mission": "IDLE", "drones": {"d1": "LINKED"}, "land_all_enabled": true},
+        {"t": 10, "event": {"type": "Plan", "plan": "mav1"}, "mission": "PLANNED", "cap_ack": false},
+        {"t": 20, "event": {"type": "Check"}, "commands": [{"cmd": "RunPreflight", "id": "d1"}], "mission": "CHECKING"},
+        {"t": 30, "event": {"type": "PreflightResult", "id": "d1", "problems": []}, "mission": "READY", "drones": {"d1": "READY"}}
+      ]
+    },
+    "mav1_lane0": {
+      "extends": "mav1_ready",
+      "steps": [
+        {"t": 1000, "event": {"type": "Fly", "target_set": true}, "commands": [{"cmd": "Upload", "id": "d1"}], "mission": "FLYING"},
+        {
+          "t": 1100,
+          "event": {"type": "CommandResult", "id": "d1", "cmd": "upload", "outcome": "ok"},
+          "commands": [{"cmd": "Takeoff", "id": "d1", "slot_cm": 1000}],
+          "drones": {"d1": "TAKING_OFF"}
+        },
+        {"t": 1500, "event": {"type": "CommandResult", "id": "d1", "cmd": "takeoff", "outcome": "ok"}, "drones": {"d1": "CLIMBING"}},
+        {
+          "t": 2000,
+          "event": {
+            "type": "Telemetry",
+            "id": "d1",
+            "snapshot": {
+              "x_cm": 0,
+              "y_cm": 0,
+              "alt_cm": 300,
+              "battery_pct": 90,
+              "battery_at_ms": 2000,
+              "mission_item": 0,
+              "airborne": true,
+              "armed": true,
+              "mode": "AUTO",
+              "commanded": true
+            }
+          },
+          "drones": {"d1": "CLIMBING"}
+        },
+        {
+          "t": 6000,
+          "event": {"type": "Telemetry", "id": "d1", "snapshot": {"x_cm": 500, "alt_cm": 1000, "battery_pct": 88, "battery_at_ms": 6000, "mission_item": 2}},
+          "drones": {"d1": "LANE(0)"},
+          "logs": [{"kind": "lane", "drone": "d1", "data": {"lane": 0}}]
+        }
+      ]
+    },
+    "mav2_ready": {
+      "steps": [
+        {"t": 0, "event": {"type": "LinkUp", "id": "d1", "kind": "mavlink"}},
+        {"t": 1, "event": {"type": "LinkUp", "id": "d2", "kind": "mavlink"}},
+        {"t": 10, "event": {"type": "Plan", "plan": "mav2"}, "mission": "PLANNED"},
+        {
+          "t": 20,
+          "event": {"type": "Check"},
+          "commands": [{"cmd": "RunPreflight", "id": "d1"}, {"cmd": "RunPreflight", "id": "d2"}],
+          "mission": "CHECKING"
+        },
+        {"t": 30, "event": {"type": "PreflightResult", "id": "d1", "problems": []}, "mission": "CHECKING", "drones": {"d1": "READY", "d2": "LINKED"}},
+        {"t": 31, "event": {"type": "PreflightResult", "id": "d2", "problems": []}, "mission": "READY", "drones": {"d2": "READY"}}
+      ]
+    },
+    "mav2_lanes": {
+      "extends": "mav2_ready",
+      "steps": [
+        {
+          "t": 1000,
+          "event": {"type": "Fly", "target_set": true},
+          "commands": [{"cmd": "Upload", "id": "d1"}, {"cmd": "Upload", "id": "d2"}],
+          "mission": "FLYING"
+        },
+        {
+          "t": 1100,
+          "event": {"type": "CommandResult", "id": "d1", "cmd": "upload", "outcome": "ok"},
+          "commands": [{"cmd": "Takeoff", "id": "d1", "slot_cm": 1000}]
+        },
+        {"t": 1200, "event": {"type": "CommandResult", "id": "d2", "cmd": "upload", "outcome": "ok"}, "drones": {"d2": "READY"}},
+        {"t": 3099, "event": {"type": "Tick"}},
+        {"t": 3100, "event": {"type": "Tick"}, "commands": [{"cmd": "Takeoff", "id": "d2", "slot_cm": 1500}], "drones": {"d2": "TAKING_OFF"}},
+        {"t": 3500, "event": {"type": "CommandResult", "id": "d1", "cmd": "takeoff", "outcome": "ok"}, "drones": {"d1": "CLIMBING"}},
+        {"t": 5500, "event": {"type": "CommandResult", "id": "d2", "cmd": "takeoff", "outcome": "ok"}, "drones": {"d2": "CLIMBING"}},
+        {
+          "t": 8000,
+          "event": {
+            "type": "Telemetry",
+            "id": "d1",
+            "snapshot": {
+              "x_cm": 500,
+              "y_cm": 0,
+              "alt_cm": 1000,
+              "battery_pct": 85,
+              "battery_at_ms": 8000,
+              "mission_item": 2,
+              "airborne": true,
+              "armed": true,
+              "mode": "AUTO",
+              "commanded": true
+            }
+          },
+          "drones": {"d1": "LANE(0)"}
+        },
+        {
+          "t": 8000,
+          "event": {
+            "type": "Telemetry",
+            "id": "d2",
+            "snapshot": {
+              "x_cm": 6500,
+              "y_cm": 0,
+              "alt_cm": 1500,
+              "battery_pct": 87,
+              "battery_at_ms": 8000,
+              "mission_item": 2,
+              "airborne": true,
+              "armed": true,
+              "mode": "AUTO.MISSION",
+              "commanded": true
+            }
+          },
+          "drones": {"d2": "LANE(0)"}
+        }
+      ]
+    },
+    "tello_ready": {
+      "steps": [
+        {"t": 0, "event": {"type": "LinkUp", "id": "t1", "kind": "tello"}, "drones": {"t1": "LINKED"}},
+        {"t": 10, "event": {"type": "Plan", "plan": "tello1"}, "mission": "PLANNED"},
+        {"t": 20, "event": {"type": "Check"}, "commands": [{"cmd": "RunPreflight", "id": "t1"}]},
+        {"t": 30, "event": {"type": "PreflightResult", "id": "t1", "problems": []}, "mission": "READY"}
+      ]
+    },
+    "tello_lane0": {
+      "extends": "tello_ready",
+      "steps": [
+        {"t": 1000, "event": {"type": "Fly", "target_set": true}, "commands": [{"cmd": "Lanes", "id": "t1"}], "mission": "FLYING"},
+        {
+          "t": 1010,
+          "event": {"type": "CommandResult", "id": "t1", "cmd": "lanes", "outcome": "ok"},
+          "commands": [{"cmd": "Takeoff", "id": "t1", "slot_cm": 100}],
+          "drones": {"t1": "TAKING_OFF"}
+        },
+        {
+          "t": 6000,
+          "event": {"type": "CommandResult", "id": "t1", "cmd": "takeoff", "outcome": "ok"},
+          "commands": [{"cmd": "StartLanes", "id": "t1"}],
+          "drones": {"t1": "LANE(0)"}
+        },
+        {
+          "t": 6100,
+          "event": {
+            "type": "Telemetry",
+            "id": "t1",
+            "snapshot": {"airborne": true, "armed": true, "x_cm": 0, "y_cm": 0, "alt_cm": 100, "battery_pct": 80, "mission_item": 0}
+          },
+          "drones": {"t1": "LANE(0)"}
+        }
+      ]
+    }
+  },
+  "cases": [
+    {
+      "id": "land_all.flying_two_mavlink",
+      "title": "Land all while two MAVLink drones fly; the mark drops everything but Land",
+      "rules": ["R1", "R2", "R13", "S-LANDALL"],
+      "prelude": "mav2_lanes",
+      "steps": [
+        {
+          "t": 9000,
+          "event": {"type": "LandAll"},
+          "commands": [{"cmd": "Land", "id": "d1", "cause": "land_all"}, {"cmd": "Land", "id": "d2", "cause": "land_all"}],
+          "mission": "LANDING_ALL",
+          "drones": {"d1": "LANDING(land_all)", "d2": "LANDING(land_all)"},
+          "logs": [
+            {"kind": "land_all", "drone": null, "data": {"drones": 2}},
+            {"kind": "land", "drone": "d1", "data": {"cause": "land_all"}},
+            {"kind": "land", "drone": "d2", "data": {"cause": "land_all"}}
+          ]
+        },
+        {"t": 9100, "event": {"type": "EndAll"}, "mission": "LANDING_ALL"},
+        {"t": 9150, "event": {"type": "Fly", "target_set": true}, "mission": "LANDING_ALL"},
+        {
+          "t": 9200,
+          "event": {"type": "Telemetry", "id": "d1", "snapshot": {"battery_pct": 10, "battery_at_ms": 9200}},
+          "drones": {"d1": "LANDING(land_all)"}
+        },
+        {
+          "t": 9300,
+          "event": {"type": "LandOne", "id": "d2"},
+          "commands": [{"cmd": "Land", "id": "d2", "cause": "operator"}],
+          "drones": {"d2": "LANDING(operator)"}
+        },
+        {"t": 9400, "event": {"type": "Tick"}},
+        {
+          "t": 15000,
+          "event": {"type": "Telemetry", "id": "d1", "snapshot": {"airborne": false, "armed": false}},
+          "drones": {"d1": "LANDED"},
+          "mission": "LANDING_ALL"
+        },
+        {
+          "t": 15100,
+          "event": {"type": "Telemetry", "id": "d2", "snapshot": {"airborne": false, "armed": false}},
+          "drones": {"d2": "LANDED"},
+          "mission": "DONE",
+          "land_all_enabled": true
+        }
+      ]
+    },
+    {
+      "id": "land_all.preflight_no_plan",
+      "title": "Land all with linked drones and no plan; a new plan clears the mark",
+      "rules": ["R1", "S-LANDALL", "M-PLAN"],
+      "steps": [
+        {"t": 0, "event": {"type": "Tick"}, "land_all_enabled": false, "mission": "IDLE"},
+        {"t": 5, "event": {"type": "LinkUp", "id": "d1", "kind": "mavlink"}, "land_all_enabled": true, "drones": {"d1": "LINKED"}},
+        {
+          "t": 10,
+          "event": {"type": "LandAll"},
+          "commands": [{"cmd": "Land", "id": "d1", "cause": "land_all"}],
+          "mission": "LANDING_ALL",
+          "drones": {"d1": "LANDING(land_all)"}
+        },
+        {
+          "t": 500,
+          "event": {"type": "Telemetry", "id": "d1", "snapshot": {"airborne": false, "armed": false}},
+          "drones": {"d1": "LANDED"},
+          "mission": "LANDING_ALL"
+        },
+        {"t": 600, "event": {"type": "Plan", "plan": "mav1"}, "mission": "PLANNED", "drones": {"d1": "LINKED"}},
+        {"t": 700, "event": {"type": "Check"}, "commands": [{"cmd": "RunPreflight", "id": "d1"}], "mission": "CHECKING"}
+      ]
+    },
+    {
+      "id": "land_all.lost_mavlink_drone",
+      "title": "Land all reaches a lost drone and is sent again when its link returns",
+      "rules": ["R1", "R7"],
+      "prelude": "mav2_lanes",
+      "steps": [
+        {"t": 9000, "event": {"type": "LinkDown", "id": "d2"}, "drones": {"d2": "LOST"}, "land_all_enabled": true},
+        {
+          "t": 9500,
+          "event": {"type": "LandAll"},
+          "commands": [{"cmd": "Land", "id": "d1", "cause": "land_all"}, {"cmd": "Land", "id": "d2", "cause": "land_all"}],
+          "drones": {"d1": "LANDING(land_all)", "d2": "LOST"}
+        },
+        {
+          "t": 11000,
+          "event": {"type": "LinkUp", "id": "d2", "kind": "mavlink"},
+          "commands": [{"cmd": "Land", "id": "d2", "cause": "land_all"}],
+          "drones": {"d2": "LANDING(land_all)"}
+        }
+      ]
+    },
+    {
+      "id": "land_all.tello_lost",
+      "title": "Land all on a lost Tello; the land repeats every second while it stays lost",
+      "rules": ["R1", "R7"],
+      "prelude": "tello_lane0",
+      "steps": [
+        {"t": 7000, "event": {"type": "LinkDown", "id": "t1"}, "commands": [{"cmd": "Land", "id": "t1", "cause": "link"}], "drones": {"t1": "LOST"}},
+        {
+          "t": 7500,
+          "event": {"type": "LandAll"},
+          "commands": [{"cmd": "Land", "id": "t1", "cause": "land_all"}],
+          "mission": "LANDING_ALL",
+          "drones": {"t1": "LOST"}
+        },
+        {"t": 8499, "event": {"type": "Tick"}},
+        {"t": 8500, "event": {"type": "Tick"}, "commands": [{"cmd": "Land", "id": "t1", "cause": "land_all"}]},
+        {
+          "t": 9000,
+          "event": {"type": "LinkUp", "id": "t1", "kind": "tello"},
+          "commands": [{"cmd": "Land", "id": "t1", "cause": "land_all"}],
+          "drones": {"t1": "LANDING(land_all)"}
+        }
+      ]
+    },
+    {
+      "id": "land_all.enabled_by_control_link",
+      "title": "Land all is enabled once a link was up, even while it is down",
+      "rules": ["S-LANDALL"],
+      "steps": [
+        {"t": 0, "event": {"type": "Tick"}, "land_all_enabled": false},
+        {"t": 10, "event": {"type": "LinkUp", "id": "t1", "kind": "tello"}, "land_all_enabled": true},
+        {"t": 20, "event": {"type": "LinkDown", "id": "t1"}, "land_all_enabled": true, "drones": {"t1": "LOST"}},
+        {"t": 30, "event": {"type": "LinkUp", "id": "t1", "kind": "tello"}, "land_all_enabled": true, "drones": {"t1": "LINKED"}}
+      ]
+    },
+    {
+      "id": "land_one.one_of_two",
+      "title": "Land one drone; the other keeps flying under the rules",
+      "rules": ["R2", "R5"],
+      "prelude": "mav2_lanes",
+      "steps": [
+        {
+          "t": 9000,
+          "event": {"type": "LandOne", "id": "d1"},
+          "commands": [{"cmd": "Land", "id": "d1", "cause": "operator"}],
+          "mission": "FLYING",
+          "drones": {"d1": "LANDING(operator)", "d2": "LANE(0)"}
+        },
+        {
+          "t": 9100,
+          "event": {"type": "Telemetry", "id": "d2", "snapshot": {"battery_pct": 30, "battery_at_ms": 9100}},
+          "commands": [{"cmd": "ReturnHome", "id": "d2", "cause": "battery"}],
+          "drones": {"d2": "RETURNING(battery)"}
+        },
+        {
+          "t": 9200,
+          "event": {"type": "Telemetry", "id": "d1", "snapshot": {"battery_pct": 14, "battery_at_ms": 9200}},
+          "drones": {"d1": "LANDING(operator)"}
+        }
+      ]
+    },
+    {
+      "id": "land_one.external_drone",
+      "title": "An EXTERNAL drone gets no mission command but still gets Land",
+      "rules": ["R2", "R8"],
+      "prelude": "mav1_lane0",
+      "steps": [
+        {
+          "t": 7000,
+          "event": {"type": "Telemetry", "id": "d1", "snapshot": {"mode": "LOITER", "commanded": false}},
+          "drones": {"d1": "EXTERNAL"},
+          "logs": [{"kind": "external", "drone": "d1", "data": {"mode": "LOITER"}}]
+        },
+        {"t": 7100, "event": {"type": "EndAll"}, "mission": "RETURNING", "drones": {"d1": "EXTERNAL"}},
+        {
+          "t": 7200,
+          "event": {"type": "LandOne", "id": "d1"},
+          "commands": [{"cmd": "Land", "id": "d1", "cause": "operator"}],
+          "drones": {"d1": "LANDING(operator)"}
+        },
+        {
+          "t": 7300,
+          "event": {"type": "Telemetry", "id": "d1", "snapshot": {"mode": "LAND", "commanded": true}},
+          "drones": {"d1": "LANDING(operator)"}
+        }
+      ]
+    },
+    {
+      "id": "battery.floor_then_critical",
+      "title": "Return at the floor, then land at critical while returning",
+      "rules": ["R5", "R3"],
+      "prelude": "mav1_lane0",
+      "steps": [
+        {"t": 7000, "event": {"type": "Telemetry", "id": "d1", "snapshot": {"battery_pct": 31, "battery_at_ms": 7000}}, "drones": {"d1": "LANE(0)"}},
+        {
+          "t": 8000,
+          "event": {"type": "Telemetry", "id": "d1", "snapshot": {"battery_pct": 30, "battery_at_ms": 8000}},
+          "commands": [{"cmd": "ReturnHome", "id": "d1", "cause": "battery"}],
+          "drones": {"d1": "RETURNING(battery)"},
+          "logs": [{"kind": "battery", "drone": "d1", "data": {"pct": 30}}, {"kind": "return", "drone": "d1", "data": {"cause": "battery"}}]
+        },
+        {
+          "t": 9000,
+          "event": {"type": "Telemetry", "id": "d1", "snapshot": {"battery_pct": 16, "battery_at_ms": 9000}},
+          "drones": {"d1": "RETURNING(battery)"}
+        },
+        {
+          "t": 9500,
+          "event": {"type": "Telemetry", "id": "d1", "snapshot": {"battery_pct": 15, "battery_at_ms": 9500}},
+          "commands": [{"cmd": "Land", "id": "d1", "cause": "critical"}],
+          "drones": {"d1": "LANDING(critical)"}
+        },
+        {
+          "t": 9600,
+          "event": {"type": "Telemetry", "id": "d1", "snapshot": {"battery_pct": 14, "battery_at_ms": 9600}},
+          "drones": {"d1": "LANDING(critical)"}
+        }
+      ]
+    },
+    {
+      "id": "battery.critical_beats_floor",
+      "title": "A reading below both the floor and critical lands; it does not return",
+      "rules": ["R3", "R5"],
+      "prelude": "mav1_lane0",
+      "steps": [
+        {
+          "t": 7000,
+          "event": {"type": "Telemetry", "id": "d1", "snapshot": {"battery_pct": 12, "battery_at_ms": 7000}},
+          "commands": [{"cmd": "Land", "id": "d1", "cause": "critical"}],
+          "drones": {"d1": "LANDING(critical)"}
+        }
+      ]
+    },
+    {
+      "id": "battery.tello_critical",
+      "title": "A Tello at its critical level lands in place",
+      "rules": ["R3"],
+      "prelude": "tello_lane0",
+      "steps": [
+        {
+          "t": 7000,
+          "event": {"type": "Telemetry", "id": "t1", "snapshot": {"battery_pct": 15}},
+          "commands": [{"cmd": "Land", "id": "t1", "cause": "critical"}],
+          "drones": {"t1": "LANDING(critical)"}
+        }
+      ]
+    },
+    {
+      "id": "battery.tello_floor",
+      "title": "A Tello at its 25 % floor returns home",
+      "rules": ["R5"],
+      "prelude": "tello_lane0",
+      "steps": [
+        {"t": 7000, "event": {"type": "Telemetry", "id": "t1", "snapshot": {"battery_pct": 26}}, "drones": {"t1": "LANE(0)"}},
+        {
+          "t": 7100,
+          "event": {"type": "Telemetry", "id": "t1", "snapshot": {"battery_pct": 25}},
+          "commands": [{"cmd": "ReturnHome", "id": "t1", "cause": "battery"}],
+          "drones": {"t1": "RETURNING(battery)"}
+        }
+      ]
+    },
+    {
+      "id": "battery.stale_on_tick",
+      "title": "No battery reading for 3 s returns a MAVLink drone, judged on Tick",
+      "rules": ["R5"],
+      "prelude": "mav1_lane0",
+      "steps": [
+        {"t": 8999, "event": {"type": "Tick"}, "drones": {"d1": "LANE(0)"}},
+        {
+          "t": 9000,
+          "event": {"type": "Tick"},
+          "commands": [{"cmd": "ReturnHome", "id": "d1", "cause": "battery_stale"}],
+          "drones": {"d1": "RETURNING(battery_stale)"}
+        },
+        {"t": 9100, "event": {"type": "Tick"}}
+      ]
+    },
+    {
+      "id": "battery.stale_on_telemetry",
+      "title": "Telemetry without a new battery reading returns once the reading is 3 s old",
+      "rules": ["R5"],
+      "prelude": "mav1_lane0",
+      "steps": [
+        {"t": 7000, "event": {"type": "Telemetry", "id": "d1", "snapshot": {"battery_pct": 80, "battery_at_ms": 6500}}},
+        {"t": 9400, "event": {"type": "Telemetry", "id": "d1", "snapshot": {"x_cm": 600}}},
+        {
+          "t": 9500,
+          "event": {"type": "Telemetry", "id": "d1", "snapshot": {"x_cm": 650}},
+          "commands": [{"cmd": "ReturnHome", "id": "d1", "cause": "battery_stale"}],
+          "drones": {"d1": "RETURNING(battery_stale)"}
+        }
+      ]
+    },
+    {
+      "id": "battery.tello_has_no_stale_rule",
+      "title": "A Tello has no stale-battery rule; silence is link loss (R7)",
+      "rules": ["R5", "R7"],
+      "prelude": "tello_lane0",
+      "steps": [{"t": 20000, "event": {"type": "Tick"}, "drones": {"t1": "LANE(0)"}}]
+    },
+    {
+      "id": "altitude.mavlink_ceiling",
+      "title": "At the ceiling is allowed; one centimetre above lands",
+      "rules": ["R4", "S-ALTITUDE"],
+      "prelude": "mav1_lane0",
+      "steps": [
+        {"t": 7000, "event": {"type": "Telemetry", "id": "d1", "snapshot": {"alt_cm": 1500, "battery_at_ms": 7000}}, "drones": {"d1": "LANE(0)"}},
+        {
+          "t": 7100,
+          "event": {"type": "Telemetry", "id": "d1", "snapshot": {"alt_cm": 1501, "battery_at_ms": 7100}},
+          "commands": [{"cmd": "Land", "id": "d1", "cause": "altitude"}],
+          "drones": {"d1": "LANDING(altitude)"}
+        }
+      ]
+    },
+    {
+      "id": "altitude.tello_ceiling_while_returning",
+      "title": "A land decision still applies while returning",
+      "rules": ["R4", "R12"],
+      "prelude": "tello_lane0",
+      "steps": [
+        {
+          "t": 7000,
+          "event": {"type": "EndAll"},
+          "commands": [{"cmd": "ReturnHome", "id": "t1", "cause": "end"}],
+          "mission": "RETURNING",
+          "drones": {"t1": "RETURNING(end)"}
+        },
+        {
+          "t": 7100,
+          "event": {"type": "Telemetry", "id": "t1", "snapshot": {"alt_cm": 161}},
+          "commands": [{"cmd": "Land", "id": "t1", "cause": "altitude"}],
+          "drones": {"t1": "LANDING(altitude)"}
+        }
+      ]
+    },
+    {
+      "id": "fence.mavlink_returns",
+      "title": "A MAVLink drone past its fence plus margin returns; on the boundary is inside",
+      "rules": ["R6", "S-GEOFENCE"],
+      "prelude": "mav1_lane0",
+      "steps": [
+        {
+          "t": 7000,
+          "event": {"type": "Telemetry", "id": "d1", "snapshot": {"x_cm": 3300, "y_cm": -3300, "battery_at_ms": 7000}},
+          "drones": {"d1": "LANE(0)"}
+        },
+        {
+          "t": 7100,
+          "event": {"type": "Telemetry", "id": "d1", "snapshot": {"x_cm": 3301, "battery_at_ms": 7100}},
+          "commands": [{"cmd": "ReturnHome", "id": "d1", "cause": "fence"}],
+          "drones": {"d1": "RETURNING(fence)"},
+          "logs": [{"kind": "fence", "drone": "d1", "data": {"x_cm": 3301, "y_cm": -3300}}, {"kind": "return", "drone": "d1", "data": {"cause": "fence"}}]
+        }
+      ]
+    },
+    {
+      "id": "fence.tello_lands",
+      "title": "A Tello past its fence lands; it has no GPS margin",
+      "rules": ["R6", "S-GEOFENCE"],
+      "prelude": "tello_lane0",
+      "steps": [
+        {"t": 7000, "event": {"type": "Telemetry", "id": "t1", "snapshot": {"x_cm": 500, "y_cm": -500}}, "drones": {"t1": "LANE(0)"}},
+        {
+          "t": 7100,
+          "event": {"type": "Telemetry", "id": "t1", "snapshot": {"y_cm": -501}},
+          "commands": [{"cmd": "Land", "id": "t1", "cause": "fence"}],
+          "drones": {"t1": "LANDING(fence)"}
+        }
+      ]
+    },
+    {
+      "id": "fence.around_own_home",
+      "title": "Each drone's fence is centred on its own takeoff point",
+      "rules": ["S-GEOFENCE", "R6"],
+      "prelude": "mav2_lanes",
+      "steps": [
+        {"t": 9000, "event": {"type": "Telemetry", "id": "d2", "snapshot": {"x_cm": 9300, "battery_at_ms": 9000}}, "drones": {"d2": "LANE(0)"}},
+        {"t": 9100, "event": {"type": "Telemetry", "id": "d2", "snapshot": {"x_cm": 2700, "battery_at_ms": 9100}}, "drones": {"d2": "LANE(0)"}},
+        {"t": 9200, "event": {"type": "Telemetry", "id": "d1", "snapshot": {"x_cm": 3300, "battery_at_ms": 9200}}, "drones": {"d1": "LANE(0)"}},
+        {
+          "t": 9300,
+          "event": {"type": "Telemetry", "id": "d2", "snapshot": {"x_cm": 2699, "battery_at_ms": 9300}},
+          "commands": [{"cmd": "ReturnHome", "id": "d2", "cause": "fence"}],
+          "drones": {"d2": "RETURNING(fence)"}
+        }
+      ]
+    },
+    {
+      "id": "link.mavlink_failsafe_return",
+      "title": "A lost MAVLink drone comes back in the autopilot's RTL: EXTERNAL, never resumed",
+      "rules": ["R7", "R8", "R2"],
+      "prelude": "mav1_lane0",
+      "steps": [
+        {"t": 7000, "event": {"type": "Telemetry", "id": "d1", "snapshot": {"mission_item": 4, "battery_at_ms": 7000}}, "drones": {"d1": "LANE(1)"}},
+        {
+          "t": 8000,
+          "event": {"type": "LinkDown", "id": "d1"},
+          "drones": {"d1": "LOST"},
+          "logs": [{"kind": "link", "drone": "d1", "data": {"up": false}}]
+        },
+        {"t": 8500, "event": {"type": "Tick"}, "drones": {"d1": "LOST"}},
+        {"t": 12000, "event": {"type": "Tick"}, "drones": {"d1": "LOST"}},
+        {"t": 20000, "event": {"type": "LinkUp", "id": "d1", "kind": "mavlink"}, "drones": {"d1": "LANE(1)"}},
+        {
+          "t": 20000,
+          "event": {"type": "Telemetry", "id": "d1", "snapshot": {"mode": "RTL", "commanded": false, "battery_at_ms": 20000}},
+          "drones": {"d1": "EXTERNAL"}
+        },
+        {"t": 20100, "event": {"type": "EndAll"}, "drones": {"d1": "EXTERNAL"}},
+        {"t": 20200, "event": {"type": "LandOne", "id": "d1"}, "commands": [{"cmd": "Land", "id": "d1", "cause": "operator"}]}
+      ]
+    },
+    {
+      "id": "link.mavlink_short_loss",
+      "title": "A short loss: the autopilot kept its mission, so the drone simply continues",
+      "rules": ["R7"],
+      "prelude": "mav1_lane0",
+      "steps": [
+        {"t": 8000, "event": {"type": "LinkDown", "id": "d1"}, "drones": {"d1": "LOST"}},
+        {"t": 8500, "event": {"type": "LinkUp", "id": "d1", "kind": "mavlink"}, "drones": {"d1": "LANE(0)"}},
+        {
+          "t": 8500,
+          "event": {"type": "Telemetry", "id": "d1", "snapshot": {"mission_item": 4, "battery_pct": 80, "battery_at_ms": 8500}},
+          "drones": {"d1": "LANE(1)"}
+        }
+      ]
+    },
+    {
+      "id": "link.tello_lands",
+      "title": "A lost Tello gets land at once and every second; it is LANDING when it comes back",
+      "rules": ["R7", "R13"],
+      "prelude": "tello_lane0",
+      "steps": [
+        {"t": 7000, "event": {"type": "LinkDown", "id": "t1"}, "commands": [{"cmd": "Land", "id": "t1", "cause": "link"}], "drones": {"t1": "LOST"}},
+        {"t": 7999, "event": {"type": "Tick"}},
+        {"t": 8000, "event": {"type": "Tick"}, "commands": [{"cmd": "Land", "id": "t1", "cause": "link"}]},
+        {"t": 9000, "event": {"type": "Tick"}, "commands": [{"cmd": "Land", "id": "t1", "cause": "link"}]},
+        {
+          "t": 9500,
+          "event": {"type": "LinkUp", "id": "t1", "kind": "tello"},
+          "commands": [{"cmd": "Land", "id": "t1", "cause": "link"}],
+          "drones": {"t1": "LANDING(link)"}
+        },
+        {
+          "t": 9600,
+          "event": {"type": "Telemetry", "id": "t1", "snapshot": {"airborne": false, "armed": false}},
+          "drones": {"t1": "LANDED"},
+          "mission": "DONE"
+        }
+      ]
+    },
+    {
+      "id": "link.end_all_while_lost",
+      "title": "EndAll reaches a lost drone when its link comes back",
+      "rules": ["R7", "R12"],
+      "prelude": "mav2_lanes",
+      "steps": [
+        {"t": 9000, "event": {"type": "LinkDown", "id": "d2"}, "drones": {"d2": "LOST"}},
+        {
+          "t": 9100,
+          "event": {"type": "EndAll"},
+          "commands": [{"cmd": "ReturnHome", "id": "d1", "cause": "end"}],
+          "mission": "RETURNING",
+          "drones": {"d1": "RETURNING(end)", "d2": "LOST"}
+        },
+        {
+          "t": 9600,
+          "event": {"type": "LinkUp", "id": "d2", "kind": "mavlink"},
+          "commands": [{"cmd": "ReturnHome", "id": "d2", "cause": "end"}],
+          "drones": {"d2": "RETURNING(end)"}
+        }
+      ]
+    },
+    {
+      "id": "link.ground_drone_loss_before_flight",
+      "title": "A drone on the ground that loses its link must be checked again",
+      "rules": ["R7", "M-CHECK"],
+      "prelude": "mav1_ready",
+      "steps": [
+        {"t": 100, "event": {"type": "LinkDown", "id": "d1"}, "mission": "PLANNED", "drones": {"d1": "LOST"}},
+        {"t": 200, "event": {"type": "LinkUp", "id": "d1", "kind": "mavlink"}, "mission": "PLANNED", "drones": {"d1": "LINKED"}},
+        {"t": 300, "event": {"type": "Fly", "target_set": true}, "mission": "PLANNED"}
+      ]
+    },
+    {
+      "id": "external.px4_mission_rtl_is_commanded",
+      "title": "PX4's own end-of-mission AUTO.RTL is commanded; a pilot mode is not",
+      "rules": ["R8", "R12"],
+      "prelude": "mav2_lanes",
+      "steps": [
+        {
+          "t": 9000,
+          "event": {"type": "Telemetry", "id": "d2", "snapshot": {"mission_item": 8, "mode": "AUTO.RTL", "commanded": true, "battery_at_ms": 9000}},
+          "drones": {"d2": "RETURNING(lanes_done)", "d1": "LANE(0)"},
+          "logs": [{"kind": "return", "drone": "d2", "data": {"cause": "lanes_done"}}]
+        },
+        {"t": 9500, "event": {"type": "Telemetry", "id": "d2", "snapshot": {"mode": "POSCTL", "commanded": false}}, "drones": {"d2": "EXTERNAL"}}
+      ]
+    },
+    {
+      "id": "external.ardupilot_failsafe",
+      "title": "An autopilot RTL the phone did not command: EXTERNAL, no automatic land",
+      "rules": ["R8", "R1"],
+      "prelude": "mav1_lane0",
+      "steps": [
+        {
+          "t": 7000,
+          "event": {"type": "Telemetry", "id": "d1", "snapshot": {"mode": "RTL", "commanded": false, "battery_at_ms": 7000}},
+          "drones": {"d1": "EXTERNAL"}
+        },
+        {"t": 7100, "event": {"type": "Telemetry", "id": "d1", "snapshot": {"battery_pct": 10, "battery_at_ms": 7100}}, "drones": {"d1": "EXTERNAL"}},
+        {"t": 7200, "event": {"type": "Telemetry", "id": "d1", "snapshot": {"mode": "AUTO", "commanded": true}}, "drones": {"d1": "EXTERNAL"}},
+        {
+          "t": 7300,
+          "event": {"type": "LandAll"},
+          "commands": [{"cmd": "Land", "id": "d1", "cause": "land_all"}],
+          "drones": {"d1": "LANDING(land_all)"}
+        }
+      ]
+    },
+    {
+      "id": "external.pilot_during_landing",
+      "title": "A pilot mode during a landing shows EXTERNAL; touchdown is LANDED",
+      "rules": ["R8", "R13"],
+      "prelude": "mav1_lane0",
+      "steps": [
+        {"t": 7000, "event": {"type": "LandOne", "id": "d1"}, "commands": [{"cmd": "Land", "id": "d1", "cause": "operator"}]},
+        {"t": 7100, "event": {"type": "Telemetry", "id": "d1", "snapshot": {"mode": "LOITER", "commanded": false}}, "drones": {"d1": "EXTERNAL"}},
+        {
+          "t": 9000,
+          "event": {"type": "Telemetry", "id": "d1", "snapshot": {"airborne": false, "armed": false}},
+          "drones": {"d1": "LANDED"},
+          "mission": "DONE"
+        }
+      ]
+    },
+    {
+      "id": "alert.hold_one_other_continues",
+      "title": "A match holds its drone only; the alert log has no image",
+      "rules": ["R9", "L-PRIVACY"],
+      "prelude": "mav2_lanes",
+      "steps": [
+        {
+          "t": 9000,
+          "event": {"type": "MatchAlert", "id": "d1", "score_pm": 910, "lat_e7": 406894450, "lon_e7": -1117306000},
+          "commands": [{"cmd": "Hold", "id": "d1"}],
+          "drones": {"d1": "HOLDING(alert)", "d2": "LANE(0)"},
+          "logs": [
+            {"kind": "alert", "drone": "d1", "data": {"score_pm": 910, "lat_e7": 406894450, "lon_e7": -1117306000}},
+            {"kind": "hold", "drone": "d1", "data": {"cause": "alert"}}
+          ]
+        },
+        {
+          "t": 9100,
+          "event": {"type": "MatchAlert", "id": "d1", "score_pm": 910, "lat_e7": 406894450, "lon_e7": -1117306000},
+          "drones": {"d1": "HOLDING(alert)"},
+          "logs": [{"kind": "alert", "drone": "d1", "data": {"score_pm": 910, "lat_e7": 406894450, "lon_e7": -1117306000}}]
+        },
+        {"t": 9200, "event": {"type": "Telemetry", "id": "d2", "snapshot": {"mission_item": 4, "battery_at_ms": 9200}}, "drones": {"d2": "LANE(1)"}},
+        {
+          "t": 9300,
+          "event": {"type": "Telemetry", "id": "d1", "snapshot": {"mission_item": 4, "battery_at_ms": 9300}},
+          "drones": {"d1": "HOLDING(alert)"}
+        }
+      ]
+    },
+    {
+      "id": "alert.not_them_resumes",
+      "title": "Not them resumes the lane; a refused resume holds again; Resume retries",
+      "rules": ["R10", "R9", "M-RESULT"],
+      "prelude": "mav1_lane0",
+      "steps": [
+        {"t": 7000, "event": {"type": "Telemetry", "id": "d1", "snapshot": {"mission_item": 4, "battery_at_ms": 7000}}, "drones": {"d1": "LANE(1)"}},
+        {
+          "t": 7100,
+          "event": {"type": "MatchAlert", "id": "d1", "score_pm": 910, "lat_e7": 406894450, "lon_e7": -1117306000},
+          "commands": [{"cmd": "Hold", "id": "d1"}],
+          "drones": {"d1": "HOLDING(alert)"}
+        },
+        {"t": 7200, "event": {"type": "CommandResult", "id": "d1", "cmd": "hold", "outcome": "ok"}, "drones": {"d1": "HOLDING(alert)"}},
+        {"t": 8000, "event": {"type": "NotThem", "id": "d1"}, "commands": [{"cmd": "Resume", "id": "d1"}], "drones": {"d1": "LANE(1)"}},
+        {"t": 8100, "event": {"type": "CommandResult", "id": "d1", "cmd": "resume", "outcome": "refused"}, "drones": {"d1": "HOLDING(alert)"}},
+        {"t": 8200, "event": {"type": "Resume", "id": "d1"}, "commands": [{"cmd": "Resume", "id": "d1"}], "drones": {"d1": "LANE(1)"}},
+        {"t": 8300, "event": {"type": "CommandResult", "id": "d1", "cmd": "resume", "outcome": "ok"}, "drones": {"d1": "LANE(1)"}},
+        {"t": 8400, "event": {"type": "NotThem", "id": "d1"}, "drones": {"d1": "LANE(1)"}}
+      ]
+    },
+    {
+      "id": "alert.hold_refused",
+      "title": "A refused hold leaves the drone on its lane",
+      "rules": ["R9", "M-RESULT"],
+      "prelude": "mav1_lane0",
+      "steps": [
+        {
+          "t": 7000,
+          "event": {"type": "MatchAlert", "id": "d1", "score_pm": 910, "lat_e7": 406894450, "lon_e7": -1117306000},
+          "commands": [{"cmd": "Hold", "id": "d1"}],
+          "drones": {"d1": "HOLDING(alert)"}
+        },
+        {"t": 7100, "event": {"type": "CommandResult", "id": "d1", "cmd": "hold", "outcome": "timeout"}, "drones": {"d1": "LANE(0)"}}
+      ]
+    },
+    {
+      "id": "alert.tello_hold",
+      "title": "A Tello on its lanes holds on a match, and its lane run result waits",
+      "rules": ["R9", "R10"],
+      "prelude": "tello_lane0",
+      "steps": [
+        {
+          "t": 7000,
+          "event": {"type": "MatchAlert", "id": "t1", "score_pm": 910, "lat_e7": 406894450, "lon_e7": -1117306000},
+          "commands": [{"cmd": "Hold", "id": "t1"}],
+          "drones": {"t1": "HOLDING(alert)"}
+        },
+        {"t": 8000, "event": {"type": "NotThem", "id": "t1"}, "commands": [{"cmd": "Resume", "id": "t1"}], "drones": {"t1": "LANE(0)"}}
+      ]
+    },
+    {
+      "id": "found.every_drone_returns",
+      "title": "Found ends the search: every flying drone returns; the log has the place only",
+      "rules": ["R11", "L-PRIVACY"],
+      "prelude": "mav2_lanes",
+      "steps": [
+        {
+          "t": 9000,
+          "event": {"type": "MatchAlert", "id": "d1", "score_pm": 910, "lat_e7": 406894450, "lon_e7": -1117306000},
+          "commands": [{"cmd": "Hold", "id": "d1"}]
+        },
+        {
+          "t": 9500,
+          "event": {"type": "Found", "id": "d1", "lat_e7": 406894450, "lon_e7": -1117306000},
+          "commands": [{"cmd": "ReturnHome", "id": "d1", "cause": "found"}, {"cmd": "ReturnHome", "id": "d2", "cause": "found"}],
+          "mission": "RETURNING",
+          "drones": {"d1": "RETURNING(found)", "d2": "RETURNING(found)"},
+          "logs": [
+            {"kind": "found", "drone": "d1", "data": {"lat_e7": 406894450, "lon_e7": -1117306000}},
+            {"kind": "return", "drone": "d1", "data": {"cause": "found"}},
+            {"kind": "return", "drone": "d2", "data": {"cause": "found"}}
+          ]
+        },
+        {"t": 9600, "event": {"type": "Found", "id": "d1", "lat_e7": 406894450, "lon_e7": -1117306000}, "mission": "RETURNING"},
+        {"t": 9700, "event": {"type": "NotThem", "id": "d1"}, "drones": {"d1": "RETURNING(found)"}}
+      ]
+    },
+    {
+      "id": "found.before_second_takeoff",
+      "title": "Found before the second drone took off: it stays on the ground",
+      "rules": ["R11", "M-STAGGER"],
+      "prelude": "mav2_ready",
+      "steps": [
+        {"t": 1000, "event": {"type": "Fly", "target_set": true}, "commands": [{"cmd": "Upload", "id": "d1"}, {"cmd": "Upload", "id": "d2"}]},
+        {
+          "t": 1100,
+          "event": {"type": "CommandResult", "id": "d1", "cmd": "upload", "outcome": "ok"},
+          "commands": [{"cmd": "Takeoff", "id": "d1", "slot_cm": 1000}]
+        },
+        {"t": 1200, "event": {"type": "CommandResult", "id": "d2", "cmd": "upload", "outcome": "ok"}},
+        {"t": 1500, "event": {"type": "CommandResult", "id": "d1", "cmd": "takeoff", "outcome": "ok"}, "drones": {"d1": "CLIMBING"}},
+        {
+          "t": 2000,
+          "event": {"type": "Found", "id": "d1", "lat_e7": 406894450, "lon_e7": -1117306000},
+          "commands": [{"cmd": "ReturnHome", "id": "d1", "cause": "found"}],
+          "mission": "RETURNING",
+          "drones": {"d1": "RETURNING(found)", "d2": "LANDED"}
+        },
+        {"t": 3100, "event": {"type": "Tick"}, "drones": {"d2": "LANDED"}},
+        {"t": 9000, "event": {"type": "Telemetry", "id": "d1", "snapshot": {"airborne": false, "armed": false}}, "mission": "DONE"}
+      ]
+    },
+    {
+      "id": "end.tello_lanes_done",
+      "title": "A Tello whose lanes are done returns home and lands there",
+      "rules": ["R12", "R13", "TG-RETURN"],
+      "prelude": "tello_lane0",
+      "steps": [
+        {"t": 7000, "event": {"type": "Telemetry", "id": "t1", "snapshot": {"mission_item": 2}}, "drones": {"t1": "LANE(1)"}},
+        {
+          "t": 9000,
+          "event": {"type": "CommandResult", "id": "t1", "cmd": "start_lanes", "outcome": "ok"},
+          "commands": [{"cmd": "ReturnHome", "id": "t1", "cause": "lanes_done"}],
+          "drones": {"t1": "RETURNING(lanes_done)"}
+        },
+        {"t": 15000, "event": {"type": "CommandResult", "id": "t1", "cmd": "return_home", "outcome": "ok"}, "drones": {"t1": "RETURNING(lanes_done)"}},
+        {
+          "t": 15100,
+          "event": {"type": "Telemetry", "id": "t1", "snapshot": {"airborne": false, "armed": false}},
+          "drones": {"t1": "LANDED"},
+          "mission": "DONE",
+          "logs": [{"kind": "land", "drone": "t1", "data": {"landed": true}}, {"kind": "done", "drone": null, "data": {"landed": 1}}]
+        }
+      ]
+    },
+    {
+      "id": "end.end_all_keeps_earlier_returns",
+      "title": "EndAll returns every flying drone; one already returning is unchanged",
+      "rules": ["R12", "R5"],
+      "prelude": "mav2_lanes",
+      "steps": [
+        {
+          "t": 9000,
+          "event": {"type": "Telemetry", "id": "d2", "snapshot": {"battery_pct": 30, "battery_at_ms": 9000}},
+          "commands": [{"cmd": "ReturnHome", "id": "d2", "cause": "battery"}]
+        },
+        {
+          "t": 9100,
+          "event": {"type": "EndAll"},
+          "commands": [{"cmd": "ReturnHome", "id": "d1", "cause": "end"}],
+          "mission": "RETURNING",
+          "drones": {"d1": "RETURNING(end)", "d2": "RETURNING(battery)"}
+        },
+        {"t": 9200, "event": {"type": "EndAll"}, "mission": "RETURNING"}
+      ]
+    },
+    {
+      "id": "end.ardupilot_mission_end",
+      "title": "ArduPilot reaches its RTL item in AUTO: RETURNING with no command",
+      "rules": ["R12", "R13", "R8"],
+      "prelude": "mav1_lane0",
+      "steps": [
+        {"t": 7000, "event": {"type": "Telemetry", "id": "d1", "snapshot": {"mission_item": 6, "battery_at_ms": 7000}}, "drones": {"d1": "LANE(2)"}},
+        {
+          "t": 8000,
+          "event": {"type": "Telemetry", "id": "d1", "snapshot": {"mission_item": 8, "mode": "AUTO", "commanded": true, "battery_at_ms": 8000}},
+          "drones": {"d1": "RETURNING(lanes_done)"}
+        },
+        {
+          "t": 8100,
+          "event": {"type": "Telemetry", "id": "d1", "snapshot": {"battery_pct": 29, "battery_at_ms": 8100}},
+          "drones": {"d1": "RETURNING(lanes_done)"}
+        },
+        {
+          "t": 20000,
+          "event": {"type": "Telemetry", "id": "d1", "snapshot": {"airborne": false, "armed": false}},
+          "drones": {"d1": "LANDED"},
+          "mission": "DONE"
+        }
+      ]
+    },
+    {
+      "id": "done.non_plan_drone_does_not_block",
+      "title": "A linked drone outside the plan does not keep the mission from DONE",
+      "rules": ["R13", "R1"],
+      "steps": [
+        {"t": 0, "event": {"type": "LinkUp", "id": "d1", "kind": "mavlink"}},
+        {"t": 1, "event": {"type": "LinkUp", "id": "d9", "kind": "mavlink"}},
+        {"t": 10, "event": {"type": "Plan", "plan": "mav1"}, "mission": "PLANNED"},
+        {"t": 20, "event": {"type": "Check"}, "commands": [{"cmd": "RunPreflight", "id": "d1"}]},
+        {"t": 30, "event": {"type": "PreflightResult", "id": "d1", "problems": []}, "mission": "READY"},
+        {"t": 1000, "event": {"type": "Fly", "target_set": true}, "commands": [{"cmd": "Upload", "id": "d1"}]},
+        {
+          "t": 1100,
+          "event": {"type": "CommandResult", "id": "d1", "cmd": "upload", "outcome": "ok"},
+          "commands": [{"cmd": "Takeoff", "id": "d1", "slot_cm": 1000}]
+        },
+        {"t": 1500, "event": {"type": "CommandResult", "id": "d1", "cmd": "takeoff", "outcome": "ok"}},
+        {
+          "t": 2000,
+          "event": {
+            "type": "Telemetry",
+            "id": "d1",
+            "snapshot": {"battery_pct": 90, "battery_at_ms": 2000, "airborne": true, "armed": true, "mode": "AUTO", "commanded": true}
+          }
+        },
+        {"t": 3000, "event": {"type": "EndAll"}, "commands": [{"cmd": "ReturnHome", "id": "d1", "cause": "end"}]},
+        {
+          "t": 9000,
+          "event": {"type": "Telemetry", "id": "d1", "snapshot": {"airborne": false, "armed": false}},
+          "mission": "DONE",
+          "drones": {"d1": "LANDED", "d9": "LINKED"}
+        },
+        {
+          "t": 9100,
+          "event": {"type": "LandAll"},
+          "commands": [{"cmd": "Land", "id": "d1", "cause": "land_all"}, {"cmd": "Land", "id": "d9", "cause": "land_all"}],
+          "mission": "LANDING_ALL"
+        }
+      ]
+    },
+    {
+      "id": "fly.only_ready_with_target",
+      "title": "Fly is refused before READY and without a target",
+      "rules": ["M-FLY"],
+      "steps": [
+        {"t": 0, "event": {"type": "LinkUp", "id": "d1", "kind": "mavlink"}},
+        {"t": 5, "event": {"type": "Fly", "target_set": true}, "mission": "IDLE"},
+        {"t": 10, "event": {"type": "Plan", "plan": "mav1"}},
+        {"t": 15, "event": {"type": "Fly", "target_set": true}, "mission": "PLANNED"},
+        {"t": 20, "event": {"type": "Check"}, "commands": [{"cmd": "RunPreflight", "id": "d1"}]},
+        {"t": 25, "event": {"type": "Fly", "target_set": true}, "mission": "CHECKING"},
+        {"t": 30, "event": {"type": "PreflightResult", "id": "d1", "problems": []}, "mission": "READY"},
+        {"t": 35, "event": {"type": "Fly", "target_set": false}, "mission": "READY"},
+        {
+          "t": 40,
+          "event": {"type": "Fly", "target_set": true},
+          "commands": [{"cmd": "Upload", "id": "d1"}],
+          "mission": "FLYING",
+          "drones": {"d1": "READY"}
+        },
+        {"t": 45, "event": {"type": "Fly", "target_set": true}, "mission": "FLYING"}
+      ]
+    },
+    {
+      "id": "fly.tello_uploads_first",
+      "title": "A Tello takes off only after its lanes were accepted",
+      "rules": ["M-FLY", "M-STAGGER"],
+      "prelude": "tello_ready",
+      "steps": [
+        {"t": 1000, "event": {"type": "Fly", "target_set": true}, "commands": [{"cmd": "Lanes", "id": "t1"}]},
+        {"t": 5000, "event": {"type": "Tick"}, "drones": {"t1": "READY"}},
+        {
+          "t": 5100,
+          "event": {"type": "CommandResult", "id": "t1", "cmd": "lanes", "outcome": "ok"},
+          "commands": [{"cmd": "Takeoff", "id": "t1", "slot_cm": 100}],
+          "drones": {"t1": "TAKING_OFF"}
+        },
+        {"t": 5200, "event": {"type": "Tick"}}
+      ]
+    },
+    {
+      "id": "check.fail_then_pass",
+      "title": "One failed preflight keeps the mission PLANNED; a new check can pass",
+      "rules": ["M-CHECK", "M-FLY"],
+      "steps": [
+        {"t": 0, "event": {"type": "LinkUp", "id": "d1", "kind": "mavlink"}},
+        {"t": 1, "event": {"type": "LinkUp", "id": "d2", "kind": "mavlink"}},
+        {"t": 10, "event": {"type": "Plan", "plan": "mav2"}},
+        {"t": 20, "event": {"type": "Check"}, "commands": [{"cmd": "RunPreflight", "id": "d1"}, {"cmd": "RunPreflight", "id": "d2"}]},
+        {
+          "t": 30,
+          "event": {"type": "PreflightResult", "id": "d1", "problems": ["gps_satellites"]},
+          "mission": "CHECKING",
+          "drones": {"d1": "CHECK_FAILED"},
+          "logs": [{"kind": "preflight", "drone": "d1", "data": {"ok": false, "problems": ["gps_satellites"]}}]
+        },
+        {"t": 31, "event": {"type": "PreflightResult", "id": "d2", "problems": []}, "mission": "PLANNED", "drones": {"d2": "READY"}},
+        {"t": 40, "event": {"type": "Fly", "target_set": true}, "mission": "PLANNED"},
+        {
+          "t": 50,
+          "event": {"type": "Check"},
+          "commands": [{"cmd": "RunPreflight", "id": "d1"}, {"cmd": "RunPreflight", "id": "d2"}],
+          "mission": "CHECKING",
+          "drones": {"d1": "LINKED", "d2": "LINKED"}
+        },
+        {"t": 60, "event": {"type": "PreflightResult", "id": "d2", "problems": []}},
+        {"t": 61, "event": {"type": "PreflightResult", "id": "d1", "problems": []}, "mission": "READY"},
+        {"t": 70, "event": {"type": "LinkDown", "id": "d2"}, "mission": "PLANNED", "drones": {"d2": "LOST"}},
+        {"t": 80, "event": {"type": "LinkUp", "id": "d2", "kind": "mavlink"}, "mission": "PLANNED", "drones": {"d2": "LINKED"}},
+        {"t": 90, "event": {"type": "Fly", "target_set": true}, "mission": "PLANNED"}
+      ]
+    },
+    {
+      "id": "check.unlinked_drone_fails",
+      "title": "A planned drone without a link is not checked and keeps the mission PLANNED",
+      "rules": ["M-CHECK"],
+      "steps": [
+        {"t": 0, "event": {"type": "LinkUp", "id": "d1", "kind": "mavlink"}},
+        {"t": 1, "event": {"type": "LinkUp", "id": "d2", "kind": "mavlink"}},
+        {"t": 10, "event": {"type": "Plan", "plan": "mav2"}},
+        {"t": 15, "event": {"type": "LinkDown", "id": "d2"}, "drones": {"d2": "LOST"}},
+        {"t": 20, "event": {"type": "Check"}, "commands": [{"cmd": "RunPreflight", "id": "d1"}], "mission": "CHECKING"},
+        {"t": 30, "event": {"type": "PreflightResult", "id": "d1", "problems": []}, "mission": "PLANNED", "drones": {"d1": "READY", "d2": "LOST"}},
+        {"t": 40, "event": {"type": "PreflightResult", "id": "d2", "problems": []}, "mission": "PLANNED", "drones": {"d2": "LOST"}}
+      ]
+    },
+    {
+      "id": "stagger.second_waits",
+      "title": "The second drone waits for the first takeoff and 2 s, even if uploaded first",
+      "rules": ["M-STAGGER"],
+      "prelude": "mav2_ready",
+      "steps": [
+        {"t": 1000, "event": {"type": "Fly", "target_set": true}, "commands": [{"cmd": "Upload", "id": "d1"}, {"cmd": "Upload", "id": "d2"}]},
+        {"t": 1050, "event": {"type": "CommandResult", "id": "d2", "cmd": "upload", "outcome": "ok"}, "drones": {"d1": "READY", "d2": "READY"}},
+        {
+          "t": 1400,
+          "event": {"type": "CommandResult", "id": "d1", "cmd": "upload", "outcome": "ok"},
+          "commands": [{"cmd": "Takeoff", "id": "d1", "slot_cm": 1000}]
+        },
+        {"t": 3399, "event": {"type": "Tick"}, "drones": {"d2": "READY"}},
+        {"t": 3400, "event": {"type": "Tick"}, "commands": [{"cmd": "Takeoff", "id": "d2", "slot_cm": 1500}], "drones": {"d2": "TAKING_OFF"}},
+        {"t": 5400, "event": {"type": "Tick"}}
+      ]
+    },
+    {
+      "id": "quiet.ground_before_fly",
+      "title": "On the ground before Fly, telemetry, ticks and alerts command nothing",
+      "rules": ["M-QUIET"],
+      "prelude": "mav1_ready",
+      "steps": [
+        {
+          "t": 100,
+          "event": {
+            "type": "Telemetry",
+            "id": "d1",
+            "snapshot": {"battery_pct": 5, "battery_at_ms": 0, "alt_cm": 99999, "x_cm": 99999, "y_cm": 0, "commanded": false, "airborne": false, "armed": false}
+          },
+          "drones": {"d1": "READY"},
+          "mission": "READY"
+        },
+        {"t": 5000, "event": {"type": "Tick"}},
+        {"t": 5100, "event": {"type": "MatchAlert", "id": "d1", "score_pm": 910, "lat_e7": 406894450, "lon_e7": -1117306000}, "logs": []},
+        {"t": 5200, "event": {"type": "NotThem", "id": "d1"}},
+        {"t": 5300, "event": {"type": "Found", "id": "d1", "lat_e7": 406894450, "lon_e7": -1117306000}, "mission": "READY"},
+        {"t": 5400, "event": {"type": "EndAll"}, "mission": "READY"},
+        {"t": 5500, "event": {"type": "CommandResult", "id": "d1", "cmd": "takeoff", "outcome": "refused"}, "drones": {"d1": "READY"}}
+      ]
+    },
+    {
+      "id": "quiet.after_done",
+      "title": "After the mission, telemetry, ticks and alerts command nothing",
+      "rules": ["M-QUIET", "R2", "R13"],
+      "prelude": "tello_lane0",
+      "steps": [
+        {"t": 7000, "event": {"type": "LandOne", "id": "t1"}, "commands": [{"cmd": "Land", "id": "t1", "cause": "operator"}]},
+        {
+          "t": 9000,
+          "event": {"type": "Telemetry", "id": "t1", "snapshot": {"airborne": false, "armed": false}},
+          "mission": "DONE",
+          "drones": {"t1": "LANDED"}
+        },
+        {"t": 9100, "event": {"type": "Telemetry", "id": "t1", "snapshot": {"battery_pct": 1, "alt_cm": 999, "x_cm": 9999}}},
+        {"t": 9200, "event": {"type": "MatchAlert", "id": "t1", "score_pm": 910, "lat_e7": 406894450, "lon_e7": -1117306000}},
+        {"t": 9300, "event": {"type": "Tick"}},
+        {"t": 9400, "event": {"type": "EndAll"}},
+        {"t": 9500, "event": {"type": "Fly", "target_set": true}, "mission": "DONE"}
+      ]
+    },
+    {
+      "id": "result.takeoff_refused",
+      "title": "A refused takeoff is a land decision",
+      "rules": ["M-RESULT", "R13"],
+      "prelude": "mav1_ready",
+      "steps": [
+        {"t": 1000, "event": {"type": "Fly", "target_set": true}, "commands": [{"cmd": "Upload", "id": "d1"}]},
+        {
+          "t": 1100,
+          "event": {"type": "CommandResult", "id": "d1", "cmd": "upload", "outcome": "ok"},
+          "commands": [{"cmd": "Takeoff", "id": "d1", "slot_cm": 1000}]
+        },
+        {
+          "t": 1200,
+          "event": {"type": "CommandResult", "id": "d1", "cmd": "takeoff", "outcome": "refused"},
+          "commands": [{"cmd": "Land", "id": "d1", "cause": "takeoff_failed"}],
+          "drones": {"d1": "LANDING(takeoff_failed)"}
+        },
+        {
+          "t": 1300,
+          "event": {"type": "Telemetry", "id": "d1", "snapshot": {"airborne": false, "armed": false}},
+          "drones": {"d1": "LANDED"},
+          "mission": "DONE"
+        }
+      ]
+    },
+    {
+      "id": "result.upload_refused_next_flies",
+      "title": "A refused upload leaves that drone out; the next one takes off",
+      "rules": ["M-RESULT", "M-STAGGER"],
+      "prelude": "mav2_ready",
+      "steps": [
+        {"t": 1000, "event": {"type": "Fly", "target_set": true}, "commands": [{"cmd": "Upload", "id": "d1"}, {"cmd": "Upload", "id": "d2"}]},
+        {"t": 1100, "event": {"type": "CommandResult", "id": "d1", "cmd": "upload", "outcome": "refused"}, "drones": {"d1": "LANDED", "d2": "READY"}},
+        {
+          "t": 1200,
+          "event": {"type": "CommandResult", "id": "d2", "cmd": "upload", "outcome": "ok"},
+          "commands": [{"cmd": "Takeoff", "id": "d2", "slot_cm": 1500}],
+          "drones": {"d2": "TAKING_OFF"}
+        },
+        {"t": 1300, "event": {"type": "CommandResult", "id": "d1", "cmd": "upload", "outcome": "ok"}}
+      ]
+    },
+    {
+      "id": "result.return_failed_lands",
+      "title": "A return that is not accepted becomes a landing",
+      "rules": ["M-RESULT", "R12"],
+      "prelude": "mav1_lane0",
+      "steps": [
+        {"t": 7000, "event": {"type": "EndAll"}, "commands": [{"cmd": "ReturnHome", "id": "d1", "cause": "end"}]},
+        {
+          "t": 10000,
+          "event": {"type": "CommandResult", "id": "d1", "cmd": "return_home", "outcome": "timeout"},
+          "commands": [{"cmd": "Land", "id": "d1", "cause": "return_failed"}],
+          "drones": {"d1": "LANDING(return_failed)"}
+        },
+        {"t": 10100, "event": {"type": "CommandResult", "id": "d1", "cmd": "land", "outcome": "refused"}, "drones": {"d1": "LANDING(return_failed)"}}
+      ]
+    },
+    {
+      "id": "result.tello_lanes_failed",
+      "title": "A Tello lane run that fails is a land decision; a late result is ignored",
+      "rules": ["M-RESULT", "TG-REFUSAL"],
+      "prelude": "tello_lane0",
+      "steps": [
+        {
+          "t": 7000,
+          "event": {"type": "CommandResult", "id": "t1", "cmd": "start_lanes", "outcome": "refused"},
+          "commands": [{"cmd": "Land", "id": "t1", "cause": "lanes_failed"}],
+          "drones": {"t1": "LANDING(lanes_failed)"}
+        },
+        {"t": 7100, "event": {"type": "CommandResult", "id": "t1", "cmd": "start_lanes", "outcome": "refused"}},
+        {"t": 7200, "event": {"type": "CommandResult", "id": "t1", "cmd": "takeoff", "outcome": "ok"}}
+      ]
+    },
+    {
+      "id": "plan.refused_while_flying",
+      "title": "A new plan is refused while drones fly, accepted once they are down",
+      "rules": ["M-PLAN", "R1"],
+      "prelude": "mav1_lane0",
+      "steps": [
+        {"t": 7000, "event": {"type": "Plan", "plan": "mav1"}, "mission": "FLYING", "drones": {"d1": "LANE(0)"}},
+        {"t": 7100, "event": {"type": "LandAll"}, "commands": [{"cmd": "Land", "id": "d1", "cause": "land_all"}]},
+        {"t": 7200, "event": {"type": "Plan", "plan": "mav1"}, "mission": "LANDING_ALL"},
+        {"t": 9000, "event": {"type": "Telemetry", "id": "d1", "snapshot": {"airborne": false, "armed": false}}, "mission": "DONE"},
+        {"t": 9100, "event": {"type": "Plan", "plan": "mav1"}, "mission": "PLANNED", "drones": {"d1": "LINKED"}},
+        {"t": 9200, "event": {"type": "Check"}, "commands": [{"cmd": "RunPreflight", "id": "d1"}]}
+      ]
+    },
+    {
+      "id": "plan.unknown_drone_ignored",
+      "title": "A plan naming a drone that is not linked is ignored",
+      "rules": ["M-PLAN"],
+      "steps": [
+        {"t": 0, "event": {"type": "LinkUp", "id": "d1", "kind": "mavlink"}},
+        {"t": 10, "event": {"type": "Plan", "plan": "mav2"}, "mission": "IDLE"},
+        {"t": 20, "event": {"type": "LinkUp", "id": "d2", "kind": "tello"}},
+        {"t": 30, "event": {"type": "Plan", "plan": "mav2"}, "mission": "IDLE"},
+        {"t": 40, "event": {"type": "Plan", "plan": "mav1"}, "mission": "PLANNED"}
+      ]
+    },
+    {
+      "id": "cap.ack_lasts_one_mission",
+      "title": "The cap-off acknowledgement is active for its mission and dropped at DONE",
+      "rules": ["S-ALTITUDE", "M-PLAN"],
+      "steps": [
+        {"t": 0, "event": {"type": "LinkUp", "id": "d1", "kind": "mavlink"}},
+        {
+          "t": 10,
+          "event": {"type": "Plan", "plan": "mav1_cap"},
+          "cap_ack": true,
+          "logs": [{"kind": "plan", "drone": null, "data": {"drones": 1, "cap_ack": true}}]
+        },
+        {"t": 20, "event": {"type": "Check"}, "commands": [{"cmd": "RunPreflight", "id": "d1"}], "cap_ack": true},
+        {"t": 30, "event": {"type": "PreflightResult", "id": "d1", "problems": []}},
+        {"t": 1000, "event": {"type": "Fly", "target_set": true}, "commands": [{"cmd": "Upload", "id": "d1"}]},
+        {
+          "t": 1100,
+          "event": {"type": "CommandResult", "id": "d1", "cmd": "upload", "outcome": "ok"},
+          "commands": [{"cmd": "Takeoff", "id": "d1", "slot_cm": 1000}],
+          "cap_ack": true
+        },
+        {"t": 1500, "event": {"type": "CommandResult", "id": "d1", "cmd": "takeoff", "outcome": "ok"}},
+        {"t": 2000, "event": {"type": "LandOne", "id": "d1"}, "commands": [{"cmd": "Land", "id": "d1", "cause": "operator"}]},
+        {"t": 5000, "event": {"type": "Telemetry", "id": "d1", "snapshot": {"airborne": false, "armed": false}}, "mission": "DONE", "cap_ack": false},
+        {
+          "t": 6000,
+          "event": {"type": "Plan", "plan": "mav1"},
+          "cap_ack": false,
+          "logs": [{"kind": "plan", "drone": null, "data": {"drones": 1, "cap_ack": false}}]
+        }
+      ]
+    },
+    {
+      "id": "lifecycle.tello_app_stop",
+      "title": "Destroying the app while a Tello flies lands it",
+      "rules": ["S-LIFECYCLE"],
+      "prelude": "tello_lane0",
+      "steps": [
+        {
+          "t": 7000,
+          "event": {"type": "AppStop"},
+          "commands": [{"cmd": "Land", "id": "t1", "cause": "app_stop"}],
+          "drones": {"t1": "LANDING(app_stop)"}
+        }
+      ]
+    },
+    {
+      "id": "lifecycle.mavlink_app_stop",
+      "title": "Destroying the app sends nothing to MAVLink drones: their GCS failsafe acts",
+      "rules": ["S-LIFECYCLE"],
+      "prelude": "mav1_lane0",
+      "steps": [{"t": 7000, "event": {"type": "AppStop"}, "drones": {"d1": "LANE(0)"}}]
+    },
+    {
+      "id": "lifecycle.tello_on_ground",
+      "title": "Destroying the app with a Tello on the ground sends nothing",
+      "rules": ["S-LIFECYCLE", "M-QUIET"],
+      "prelude": "tello_ready",
+      "steps": [{"t": 100, "event": {"type": "AppStop"}, "drones": {"t1": "READY"}}]
+    }
+  ]
+}
