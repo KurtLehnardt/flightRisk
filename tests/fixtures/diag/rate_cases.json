@@ -1,0 +1,346 @@
+{
+ "schema": "flightrisk-diag-rate-cases/1",
+ "doc": "Per-level token buckets and the once-a-minute drop report (plan section 8.2, \"Volume\").\n\nBuckets count milli-tokens in integers so every platform gets the same answer: a bucket holds\n``burst * 1000``, gains ``per_s`` milli-tokens per elapsed millisecond, and a record costs 1000.\nBuckets start full. A clock that goes backwards adds nothing.\n\nDrops are counted per level, and unknown fields dropped by the allowlist are counted as\n``fields``. Before each operation the limiter checks the report window: when at least\n``dropped_report_interval_ms`` passed since the window started, it emits a ``diag.dropped``\nreport if any count is non-zero, resets the counts and starts a new window at that time. The\nreport itself bypasses the buckets. Every case starts at t0 = 0 with full buckets; expect[i] answers steps[i].",
+ "cases": [
+  {
+   "name": "debug burst then drops",
+   "steps": [
+    {
+     "t": 0,
+     "op": "submit",
+     "lvl": "d",
+     "n": 600
+    }
+   ],
+   "expect": [
+    {
+     "accepted": 500,
+     "dropped": 100,
+     "report": null
+    }
+   ]
+  },
+  {
+   "name": "refill after 10 ms",
+   "steps": [
+    {
+     "t": 0,
+     "op": "submit",
+     "lvl": "d",
+     "n": 500
+    },
+    {
+     "t": 10,
+     "op": "submit",
+     "lvl": "d",
+     "n": 2
+    }
+   ],
+   "expect": [
+    {
+     "accepted": 500,
+     "dropped": 0,
+     "report": null
+    },
+    {
+     "accepted": 1,
+     "dropped": 1,
+     "report": null
+    }
+   ]
+  },
+  {
+   "name": "info rate per second",
+   "steps": [
+    {
+     "t": 0,
+     "op": "submit",
+     "lvl": "i",
+     "n": 100
+    },
+    {
+     "t": 1000,
+     "op": "submit",
+     "lvl": "i",
+     "n": 25
+    }
+   ],
+   "expect": [
+    {
+     "accepted": 100,
+     "dropped": 0,
+     "report": null
+    },
+    {
+     "accepted": 20,
+     "dropped": 5,
+     "report": null
+    }
+   ]
+  },
+  {
+   "name": "levels are independent",
+   "steps": [
+    {
+     "t": 0,
+     "op": "submit",
+     "lvl": "e",
+     "n": 60
+    },
+    {
+     "t": 0,
+     "op": "submit",
+     "lvl": "d",
+     "n": 10
+    }
+   ],
+   "expect": [
+    {
+     "accepted": 50,
+     "dropped": 10,
+     "report": null
+    },
+    {
+     "accepted": 10,
+     "dropped": 0,
+     "report": null
+    }
+   ]
+  },
+  {
+   "name": "error accrues fractions",
+   "steps": [
+    {
+     "t": 0,
+     "op": "submit",
+     "lvl": "e",
+     "n": 50
+    },
+    {
+     "t": 50,
+     "op": "submit",
+     "lvl": "e",
+     "n": 1
+    },
+    {
+     "t": 100,
+     "op": "submit",
+     "lvl": "e",
+     "n": 1
+    },
+    {
+     "t": 150,
+     "op": "submit",
+     "lvl": "e",
+     "n": 1
+    }
+   ],
+   "expect": [
+    {
+     "accepted": 50,
+     "dropped": 0,
+     "report": null
+    },
+    {
+     "accepted": 0,
+     "dropped": 1,
+     "report": null
+    },
+    {
+     "accepted": 1,
+     "dropped": 0,
+     "report": null
+    },
+    {
+     "accepted": 0,
+     "dropped": 1,
+     "report": null
+    }
+   ]
+  },
+  {
+   "name": "refill stops at the burst",
+   "steps": [
+    {
+     "t": 0,
+     "op": "submit",
+     "lvl": "e",
+     "n": 50
+    },
+    {
+     "t": 100000,
+     "op": "submit",
+     "lvl": "e",
+     "n": 60
+    }
+   ],
+   "expect": [
+    {
+     "accepted": 50,
+     "dropped": 0,
+     "report": null
+    },
+    {
+     "accepted": 50,
+     "dropped": 10,
+     "report": null
+    }
+   ]
+  },
+  {
+   "name": "clock going backwards adds nothing",
+   "steps": [
+    {
+     "t": 1000,
+     "op": "submit",
+     "lvl": "d",
+     "n": 500
+    },
+    {
+     "t": 500,
+     "op": "submit",
+     "lvl": "d",
+     "n": 1
+    }
+   ],
+   "expect": [
+    {
+     "accepted": 500,
+     "dropped": 0,
+     "report": null
+    },
+    {
+     "accepted": 0,
+     "dropped": 1,
+     "report": null
+    }
+   ]
+  },
+  {
+   "name": "report once a minute",
+   "steps": [
+    {
+     "t": 0,
+     "op": "submit",
+     "lvl": "i",
+     "n": 110
+    },
+    {
+     "t": 30000,
+     "op": "tick"
+    },
+    {
+     "t": 60000,
+     "op": "tick"
+    },
+    {
+     "t": 120000,
+     "op": "tick"
+    }
+   ],
+   "expect": [
+    {
+     "accepted": 100,
+     "dropped": 10,
+     "report": null
+    },
+    {
+     "report": null
+    },
+    {
+     "report": {
+      "d": 0,
+      "i": 10,
+      "e": 0,
+      "fields": 0
+     }
+    },
+    {
+     "report": null
+    }
+   ]
+  },
+  {
+   "name": "unknown fields are reported",
+   "steps": [
+    {
+     "t": 5,
+     "op": "fields",
+     "n": 3
+    },
+    {
+     "t": 60000,
+     "op": "submit",
+     "lvl": "i",
+     "n": 1
+    }
+   ],
+   "expect": [
+    {
+     "report": null
+    },
+    {
+     "accepted": 1,
+     "dropped": 0,
+     "report": {
+      "d": 0,
+      "i": 0,
+      "e": 0,
+      "fields": 3
+     }
+    }
+   ]
+  },
+  {
+   "name": "quiet minute starts a new window",
+   "steps": [
+    {
+     "t": 0,
+     "op": "tick"
+    },
+    {
+     "t": 60000,
+     "op": "tick"
+    },
+    {
+     "t": 70000,
+     "op": "submit",
+     "lvl": "d",
+     "n": 501
+    },
+    {
+     "t": 110000,
+     "op": "tick"
+    },
+    {
+     "t": 120000,
+     "op": "tick"
+    }
+   ],
+   "expect": [
+    {
+     "report": null
+    },
+    {
+     "report": null
+    },
+    {
+     "accepted": 500,
+     "dropped": 1,
+     "report": null
+    },
+    {
+     "report": null
+    },
+    {
+     "report": {
+      "d": 1,
+      "i": 0,
+      "e": 0,
+      "fields": 0
+     }
+    }
+   ]
+  }
+ ]
+}

@@ -1,0 +1,86 @@
+{
+ "schema": "flightrisk-diag-location-cases/1",
+ "doc": "Rounding is ties away from zero on the binary double: a = |x| * 10^d, r = floor(a), r += 1 when a - r >= 0.5, result = sign(x) * r / 10^d, and 0.0 (never -0.0) when r is 0. Compare as doubles. none removes the field.",
+ "cases": [
+  {
+   "value": 47.12345678,
+   "full": 47.123457,
+   "coarse": 47.12
+  },
+  {
+   "value": -122.98765432,
+   "full": -122.987654,
+   "coarse": -122.99
+  },
+  {
+   "value": 0.0,
+   "full": 0.0,
+   "coarse": 0.0
+  },
+  {
+   "value": 0.125,
+   "full": 0.125,
+   "coarse": 0.13
+  },
+  {
+   "value": -0.375,
+   "full": -0.375,
+   "coarse": -0.38
+  },
+  {
+   "value": 0.004,
+   "full": 0.004,
+   "coarse": 0.0
+  },
+  {
+   "value": -0.004,
+   "full": -0.004,
+   "coarse": 0.0
+  },
+  {
+   "value": 0.005,
+   "full": 0.005,
+   "coarse": 0.01
+  },
+  {
+   "value": -0.005,
+   "full": -0.005,
+   "coarse": -0.01
+  },
+  {
+   "value": 89.9999999,
+   "full": 90.0,
+   "coarse": 90.0
+  },
+  {
+   "value": -180.0,
+   "full": -180.0,
+   "coarse": -180.0
+  },
+  {
+   "value": 1.0000005,
+   "full": 1.000001,
+   "coarse": 1.0
+  },
+  {
+   "value": 1.0000004999,
+   "full": 1.0,
+   "coarse": 1.0
+  },
+  {
+   "value": 51.501476,
+   "full": 51.501476,
+   "coarse": 51.5
+  },
+  {
+   "value": 12.344999999999999,
+   "full": 12.345,
+   "coarse": 12.35
+  },
+  {
+   "value": 1e-07,
+   "full": 0.0,
+   "coarse": 0.0
+  }
+ ]
+}
