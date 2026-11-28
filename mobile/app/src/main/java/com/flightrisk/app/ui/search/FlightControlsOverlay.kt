@@ -1,5 +1,6 @@
 package com.flightrisk.app.ui.search
 
+import com.flightrisk.app.ui.exposeTestTagsAsResourceIds
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -37,6 +38,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -92,6 +94,7 @@ fun FlightControlsOverlay(
                     color = Color(0xCC1A1A1A),
                     shape = RoundedCornerShape(topStart = 16.dp, topEnd = 16.dp),
                 )
+                .testTag("drone.controls.toggle")
                 .clickable(onClick = onToggleExpanded)
                 .sizeIn(minHeight = 48.dp)
                 .padding(horizontal = 16.dp, vertical = 10.dp),
@@ -151,7 +154,8 @@ fun FlightControlsOverlay(
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .sizeIn(minHeight = 48.dp),
+                            .sizeIn(minHeight = 48.dp)
+                            .testTag("drone.stopSearch"),
                         shape = RoundedCornerShape(24.dp),
                     ) {
                         Text(
@@ -169,7 +173,8 @@ fun FlightControlsOverlay(
                         ),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .sizeIn(minHeight = 48.dp),
+                            .sizeIn(minHeight = 48.dp)
+                            .testTag("drone.startSearch"),
                         shape = RoundedCornerShape(24.dp),
                     ) {
                         Text(
@@ -194,7 +199,8 @@ fun FlightControlsOverlay(
                             modifier = Modifier
                                 .align(Alignment.TopEnd)
                                 .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
-                                .semantics { contentDescription = emergencyText },
+                                .semantics { contentDescription = emergencyText }
+                                .testTag("drone.emergency"),
                             shape = RoundedCornerShape(8.dp),
                         ) {
                             Text(
@@ -219,10 +225,12 @@ fun FlightControlsOverlay(
                             DirectionalButton(
                                 text = stringResource(R.string.drone_altitude_up),
                                 onClick = { onMove("up", 30) },
+                                modifier = Modifier.testTag("drone.up"),
                             )
                             DirectionalButton(
                                 text = stringResource(R.string.drone_altitude_down),
                                 onClick = { onMove("down", 30) },
+                                modifier = Modifier.testTag("drone.down"),
                             )
                         }
 
@@ -235,7 +243,8 @@ fun FlightControlsOverlay(
                             ),
                             modifier = Modifier
                                 .size(64.dp)
-                                .semantics { contentDescription = landText },
+                                .semantics { contentDescription = landText }
+                                .testTag("drone.land"),
                             shape = CircleShape,
                         ) {
                             Text(
@@ -257,10 +266,12 @@ fun FlightControlsOverlay(
                         DirectionalButton(
                             text = stringResource(R.string.drone_rotate_ccw),
                             onClick = { onRotate(-45) },
+                            modifier = Modifier.testTag("drone.rotateCcw"),
                         )
                         DirectionalButton(
                             text = stringResource(R.string.drone_rotate_cw),
                             onClick = { onRotate(45) },
+                            modifier = Modifier.testTag("drone.rotateCw"),
                         )
                     }
                 }
@@ -298,7 +309,7 @@ private fun SearchPatternSelector(
         Box {
             OutlinedButton(
                 onClick = { expanded = true },
-                modifier = Modifier.fillMaxWidth(),
+                modifier = Modifier.fillMaxWidth().testTag("drone.pattern"),
                 colors = ButtonDefaults.outlinedButtonColors(contentColor = HudWhite),
                 shape = RoundedCornerShape(8.dp),
             ) {
@@ -313,6 +324,7 @@ private fun SearchPatternSelector(
                 )
             }
             DropdownMenu(
+                modifier = Modifier.exposeTestTagsAsResourceIds(),
                 expanded = expanded,
                 onDismissRequest = { expanded = false },
             ) {
@@ -336,6 +348,7 @@ private fun SearchPatternSelector(
                             onPatternSelected(pattern)
                             expanded = false
                         },
+                        modifier = Modifier.testTag("drone.pattern.${pattern.name}"),
                     )
                 }
             }
@@ -364,6 +377,7 @@ private fun DirectionalDPad(
             DirectionalButton(
                 text = stringResource(R.string.drone_move_forward),
                 onClick = { onMove("forward", 30) },
+                modifier = Modifier.testTag("drone.forward"),
             )
             Row(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -372,16 +386,19 @@ private fun DirectionalDPad(
                 DirectionalButton(
                     text = stringResource(R.string.drone_move_left),
                     onClick = { onMove("left", 30) },
+                    modifier = Modifier.testTag("drone.left"),
                 )
                 Spacer(modifier = Modifier.size(56.dp))
                 DirectionalButton(
                     text = stringResource(R.string.drone_move_right),
                     onClick = { onMove("right", 30) },
+                    modifier = Modifier.testTag("drone.right"),
                 )
             }
             DirectionalButton(
                 text = stringResource(R.string.drone_move_back),
                 onClick = { onMove("back", 30) },
+                modifier = Modifier.testTag("drone.back"),
             )
         }
     }

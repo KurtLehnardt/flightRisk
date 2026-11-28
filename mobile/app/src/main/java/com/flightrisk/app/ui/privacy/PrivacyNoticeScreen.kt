@@ -18,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -89,7 +90,7 @@ fun PrivacyNoticeScreen(
                     Toast.makeText(context, "The privacy policy link could not be opened", Toast.LENGTH_LONG).show()
                 }
             },
-            modifier = Modifier.sizeIn(minHeight = 48.dp),
+            modifier = Modifier.sizeIn(minHeight = 48.dp).testTag("privacy.policyLink"),
         ) {
             Text(PrivacyNoticeText.POLICY_LINK_LABEL)
         }
@@ -100,7 +101,8 @@ fun PrivacyNoticeScreen(
             onClick = onAccept,
             modifier = Modifier
                 .fillMaxWidth()
-                .sizeIn(minHeight = 56.dp),
+                .sizeIn(minHeight = 56.dp)
+                .testTag("privacy.acknowledge"),
         ) {
             Text(
                 text = "I Understand",
