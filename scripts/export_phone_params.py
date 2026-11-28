@@ -26,6 +26,8 @@ from flightrisk.params import table as _table  # noqa: E402
 from flightrisk.params.spec import ParamSpec  # noqa: E402
 
 PROFILES = ("tello", "generic_multirotor")
+#: The development profile whose registry defaults the phone-only Tello constants are checked against.
+DEV_PROFILE = PROFILES[0]
 
 PARAMS_JSON = ROOT / "tests/fixtures/mission_core/params.json"
 KOTLIN_OUT = ROOT / "mobile/mission/src/main/kotlin/com/flightrisk/mission/params/PhoneParams.kt"
@@ -154,7 +156,7 @@ def build_document() -> dict[str, Any]:
         if reg is not None:
             if reg not in by_id:
                 raise SystemExit(f"registry row missing for phone-only constant {item['id']}: {reg}")
-            if by_id[reg].defaults["tello"] != item["value"]:
+            if by_id[reg].defaults[DEV_PROFILE] != item["value"]:
                 raise SystemExit(f"{item['id']} disagrees with registry row {reg}")
         if not item.get("source"):
             raise SystemExit(f"phone-only constant {item['id']} has no source")

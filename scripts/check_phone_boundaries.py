@@ -42,13 +42,17 @@ _BRANCH = re.compile(
 _COMMENT = re.compile(r"^\s*(//|/\*|\*)")
 
 
+#: The id prefix of the Tello development profile's rows, which UI code must never name.
+DEV_PROFILE_PREFIX = "tello."
+
+
 def fact_tokens() -> set[str]:
     """Registry ids a UI must never mention: every FACT row and every ``tello.*`` row."""
     from flightrisk.params import table
 
     tokens = set()
     for spec in table.TABLE:
-        if spec.id.startswith("tello.") or any(e.value == "fact" for e in spec.edit.values()):
+        if spec.id.startswith(DEV_PROFILE_PREFIX) or any(e.value == "fact" for e in spec.edit.values()):
             tokens.add(spec.id)
     return tokens
 
