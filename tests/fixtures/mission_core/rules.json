@@ -1,0 +1,229 @@
+{
+  "v": 1,
+  "spec": "docs/design/phone-mission/spec.md",
+  "about": "Rules of the phone mission core. Every case in mission_scenarios.json, gcs_failsafe_cases.json, tello_scenarios.json and log_vectors.json cites at least one rule; every rule has at least two cases (tests/test_mission_core_spec_cases.py). The MAVLink client behaviours MAV-01 to MAV-31 are in mavlink_transcripts.json.",
+  "rules": [
+    {
+      "id": "R1",
+      "title": "Land all",
+      "plan": "2.2 R1, 2.4 Land all",
+      "text": "LandAll is accepted from any mission state and any screen. It first sets the landing mark, which drops every later command for every drone except Land until a new plan, then sends Land(land_all) to every drone with a control link, in registry order, whatever its state (a lost drone included). The mission becomes LANDING_ALL. A lost drone gets Land again when its link comes back."
+    },
+    {
+      "id": "R2",
+      "title": "Land one",
+      "plan": "2.2 R2",
+      "text": "LandOne(id) sends Land(id, operator) to that drone if it has a control link, in any mission state and after the landing mark. A land decision is terminal for that drone until a new plan."
+    },
+    {
+      "id": "R3",
+      "title": "Critical battery lands",
+      "plan": "2.2 R3, 2.4 Battery",
+      "text": "A drone under mission control or returning whose battery reads at or below its critical_pct (15) lands in place: Land(id, critical). A land decision beats a return decision in the same telemetry."
+    },
+    {
+      "id": "R4",
+      "title": "Above the ceiling lands",
+      "plan": "2.2 R4, 2.4 Altitude cap",
+      "text": "A drone under mission control or returning whose altitude is above its ceiling_cm lands: Land(id, altitude). The ceiling is the highest slot plus envelope.ceiling_margin_cm and never above the altitude limit, so this is also the altitude limit check (returns contract section 13: a ceiling breach lands). Equal to the ceiling is allowed."
+    },
+    {
+      "id": "R5",
+      "title": "Return floor and stale battery return",
+      "plan": "2.2 R5, 2.4 Battery",
+      "text": "A drone under mission control whose battery reads at or below its return floor returns home: ReturnHome(id, battery). A MAVLink drone climbing, on a lane or holding whose newest battery reading is battery_stale_ms (link.drone_stale_s, 3 s) old or older, or that has none, returns home: ReturnHome(id, battery_stale), judged on telemetry and on Tick. Tello has no stale rule (its battery comes with every state packet; R7 covers silence)."
+    },
+    {
+      "id": "R6",
+      "title": "Geofence breach",
+      "plan": "2.2 R6, 2.4 Geofence",
+      "text": "A drone whose position is outside the square of half-width geofence_cm plus fence_margin_cm around its own takeoff point: a Tello lands (Land(id, fence), link.loss_action land), a MAVLink drone under mission control returns (ReturnHome(id, fence)). On the boundary is inside."
+    },
+    {
+      "id": "R7",
+      "title": "Link loss",
+      "plan": "2.2 R7, 2.4 Link loss",
+      "text": "LinkDown marks a flying drone LOST and keeps the state it comes back to. Tello: a land decision, Land(id, link) at once and again every 1000 ms on Tick while lost; when the link returns it is LANDING and gets Land again. MAVLink: no command (the autopilot's GCS failsafe returns it); when the link returns it is back in its earlier state, the phone never resumes it by itself, and a mode the phone did not command makes it EXTERNAL (R8). A return or land decided while it was lost is sent when it comes back. A drone on the ground before takeoff is LOST too and comes back LINKED, needing a new check; during the flight it is LANDED (left out)."
+    },
+    {
+      "id": "R8",
+      "title": "External mode",
+      "plan": "2.2 R8, 2.6, W0-3 MAV-29",
+      "text": "A MAVLink drone that is taking off, flying, holding, returning or landing and whose telemetry has commanded false (a mode the phone did not command and get accepted) becomes EXTERNAL. From then on it gets no mission command and no automatic land; Land and Land all are still sent. The mission's own end-of-mission return is commanded (ArduPilot stays AUTO; PX4 switches to AUTO.RTL with MISSION_CURRENT at the last item), so it is never EXTERNAL."
+    },
+    {
+      "id": "R9",
+      "title": "Match alert holds",
+      "plan": "2.2 R9, 2.5",
+      "text": "MatchAlert(id) while flying logs the alert (drone, score, time and lat/lon only) and, when that drone is climbing or on a lane, sends Hold(id) and makes it HOLDING(alert). Other drones continue. A refused hold puts the drone back in its earlier state."
+    },
+    {
+      "id": "R10",
+      "title": "Not them resumes",
+      "plan": "2.2 R10",
+      "text": "NotThem(id) or Resume(id) for a HOLDING drone sends Resume(id) and puts it back in the state it held from. The app suppresses the track. A refused resume makes it HOLDING(alert) again."
+    },
+    {
+      "id": "R11",
+      "title": "Found ends the search",
+      "plan": "2.2 R11, 7.3 Q1",
+      "text": "Found(id) while flying logs the find (drone and lat/lon only) and ends the search: every drone under mission control returns home with ReturnHome(id, found), a drone still waiting for its takeoff is LANDED (left out), and the mission becomes RETURNING."
+    },
+    {
+      "id": "R12",
+      "title": "End of lanes and EndAll return home",
+      "plan": "2.2 R12",
+      "text": "A Tello whose lanes are done (StartLanes ok) gets ReturnHome(id, lanes_done): fly back the net displacement, then land. A MAVLink drone whose mission reaches its final NAV_RETURN_TO_LAUNCH item is RETURNING(lanes_done) with no command, because the uploaded mission returns it even without the phone. EndAll while flying sends ReturnHome(id, end) to every drone under mission control."
+    },
+    {
+      "id": "R13",
+      "title": "All landed is done",
+      "plan": "2.2 R13",
+      "text": "When every drone of the plan is LANDED while the mission is FLYING, RETURNING or LANDING_ALL, the mission is DONE. Linked drones outside the plan do not count."
+    },
+    {
+      "id": "M-PLAN",
+      "title": "Plan acceptance",
+      "plan": "2.2, 4",
+      "text": "Plan(input) is accepted only when the mission is not FLYING or RETURNING, no drone is in the air or lost in the air, and every planned drone is registered with the same kind. It clears the landing mark, resets every drone on the ground to LINKED and makes the mission PLANNED. Otherwise it is ignored."
+    },
+    {
+      "id": "M-CHECK",
+      "title": "Preflight",
+      "plan": "2.2, 2.4, 4",
+      "text": "Check sends RunPreflight to every planned drone that is linked and on the ground. The mission is READY only when every planned drone passed; one failure, or a planned drone without a link, makes it PLANNED. A READY mission whose drone leaves READY becomes PLANNED."
+    },
+    {
+      "id": "M-FLY",
+      "title": "Fly",
+      "plan": "2.2",
+      "text": "Fly is accepted only in READY and with a target set. It uploads first: Upload(id) for MAVLink, Lanes(id) for Tello, every planned drone in plan order. No drone takes off before its upload succeeded."
+    },
+    {
+      "id": "M-STAGGER",
+      "title": "Takeoff order and stagger",
+      "plan": "2.2, 3",
+      "text": "Takeoffs go in plan order, one at a time: the next drone takes off once its upload succeeded and takeoff_stagger_ms (plan.takeoff_stagger_s, 2 s) have passed since the previous takeoff."
+    },
+    {
+      "id": "M-QUIET",
+      "title": "No command without a trigger",
+      "plan": "2.2",
+      "text": "No command is sent without an owner-initiated Fly, EndAll, LandAll or LandOne, or one of the rules. Telemetry, ticks and alerts never command a drone that is on the ground before Fly or after the mission."
+    },
+    {
+      "id": "M-RESULT",
+      "title": "Failed command results",
+      "plan": "2.2, 2.6",
+      "text": "A failed upload leaves that drone out (LANDED, never flown) and the next drone flies. A failed takeoff, lane run or return is a land decision (takeoff_failed, lanes_failed, return_failed). A failed hold or resume puts the drone back where it was. A result for a state the drone has left is ignored."
+    },
+    {
+      "id": "S-GEOFENCE",
+      "title": "Geofence shape",
+      "plan": "2.4 Geofence",
+      "text": "Each drone's fence is a square of half-width geofence_cm around its own takeoff point, in plan-frame centimetres; GPS units add envelope.fence_breach_margin_cm, Tello adds nothing. The boundary is inside."
+    },
+    {
+      "id": "S-ALTITUDE",
+      "title": "Altitude limit and cap acknowledgement",
+      "plan": "2.4 Altitude cap",
+      "text": "The ceiling bounds every drone (R4). The cap-off acknowledgement is part of one mission's plan: it is active from its Plan and dropped when that mission is DONE; a new plan carries it only when the owner acknowledged again."
+    },
+    {
+      "id": "S-BATTERY",
+      "title": "Return floor and takeoff battery",
+      "plan": "2.4 Battery",
+      "text": "Raising a drone's return floor needs no confirmation, up to the registry's upper bound. Lowering it needs a confirmation, and the lowest allowed is max(registry lower bound, battery.critical_pct + 1): 16 % on Tello, 20 % on others. Takeoff needs a battery reading of at least battery.min_takeoff_pct and above the floor."
+    },
+    {
+      "id": "S-GCS",
+      "title": "GCS failsafe returns home",
+      "plan": "2.4 Link loss",
+      "text": "Preflight refuses a MAVLink drone unless its GCS failsafe returns home. ArduPilot: FS_GCS_ENABLE 1, 3 or 6, FS_GCS_TIMEOUT above 0, FS_OPTIONS without bit 1 (continue in Auto), and the phone's sysid 255 accepted (SYSID_MYGCS on 4.6; MAV_GCS_SYSID or the MAV_GCS_SYSID..MAV_GCS_SYSID_HI range on 4.7). PX4: NAV_DLL_ACT 2, COM_DL_LOSS_T above 0, COM_DLL_EXCEPT without bits 0 (Mission) and 1 (Hold). Unreadable fails closed."
+    },
+    {
+      "id": "S-LANDALL",
+      "title": "Land all enablement",
+      "plan": "2.4 Land all",
+      "text": "Land all is enabled whenever any drone has a control link: a link was up once, even if it is down now. It never reads mission or search state, so it is enabled before a plan and after the mission."
+    },
+    {
+      "id": "S-LIFECYCLE",
+      "title": "App stop",
+      "plan": "2.4 Lifecycle",
+      "text": "AppStop (Android destroys the app) sends Land(id, app_stop) to every Tello in the air, as today. MAVLink drones get nothing: their GCS failsafe returns them when the heartbeats stop."
+    },
+    {
+      "id": "TG-LATE",
+      "title": "Late takeoff reply lands",
+      "plan": "2.4 Tello guards",
+      "text": "A takeoff answered ok later than takeoff.late_s after it was sent lands instead of moving to the slot; an error reply or no reply lands too."
+    },
+    {
+      "id": "TG-SETTLE",
+      "title": "Settled height",
+      "plan": "2.4 Tello guards",
+      "text": "After the takeoff reply, nothing is moved until the last takeoff.settle_samples state packets received after the reply show a steady, lifted, fresh height; a drone that does not settle within takeoff.settle_timeout_s lands."
+    },
+    {
+      "id": "TG-DESCENT",
+      "title": "Slot move and descent bound",
+      "plan": "2.4 Tello guards",
+      "text": "The move to the slot is computed from the settled height; a descent must keep takeoff.descent_clearance_cm above what the downward distance sensor sees, else the drone lands; a climb above the ceiling lands."
+    },
+    {
+      "id": "TG-REFUSAL",
+      "title": "Transient refusals",
+      "plan": "2.4 Tello guards",
+      "text": "Only the move to the slot is retried, only after a transient refusal, after a hover, at most takeoff.refusal_retries times; lane and return moves land on any refusal; every other refusal lands."
+    },
+    {
+      "id": "TG-CAP",
+      "title": "Refusals per flight",
+      "plan": "2.4 Tello guards",
+      "text": "The refusal that takes a flight past tello.refusals_per_flight lands, whatever the step."
+    },
+    {
+      "id": "TG-RETURN",
+      "title": "Tello return moves",
+      "plan": "2.3, 2.2 R12",
+      "text": "A Tello returns by flying back its net displacement, x then y, each axis split as evenly as possible into moves of move.min_cm to move.max_cm (a short axis overshoots and comes back), then lands."
+    },
+    {
+      "id": "TG-KEEPALIVE",
+      "title": "Tello keepalive",
+      "plan": "1.1, 2.4 Link loss",
+      "text": "An idle Tello gets rc 0 0 0 0 once tello_sdk.keepalive_interval_s has passed since the last command, so it never lands by itself while the phone has it."
+    },
+    {
+      "id": "TG-LAND",
+      "title": "Tello land attempts",
+      "plan": "2.4 Land all",
+      "text": "land is sent up to tello_sdk.land_attempts times until a reply ok."
+    },
+    {
+      "id": "L-FORMAT",
+      "title": "Mission log line",
+      "plan": "2.7",
+      "text": "One JSON object per line, keys in the order v, t, mission, seq, kind, drone, data; data keys sorted; integers only; seq counts written lines from 0."
+    },
+    {
+      "id": "L-KINDS",
+      "title": "Log kinds and fields",
+      "plan": "2.7",
+      "text": "Only the listed kinds are written; each kind writes only its listed fields with their types; anything else is dropped, and an unknown kind writes nothing."
+    },
+    {
+      "id": "L-PRIVACY",
+      "title": "No images or keys in the log",
+      "plan": "2.7, 8.5",
+      "text": "Alerts and finds log drone, score, time and lat/lon only: never an image, embedding, target photo or key. Strings are cut to 64 characters."
+    },
+    {
+      "id": "L-RETENTION",
+      "title": "Newest 20 missions kept",
+      "plan": "2.7",
+      "text": "When a new mission log is created, the oldest files beyond the newest 20 are deleted (by first line time, then name)."
+    }
+  ]
+}

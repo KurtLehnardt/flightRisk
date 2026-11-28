@@ -1,0 +1,222 @@
+{
+  "v": 1,
+  "spec": "docs/design/phone-mission/spec.md section 7",
+  "about": "Mission log writer vectors. Each 'lines' case feeds 'entries' (t, kind, drone, data) to one fresh writer for 'mission'; the writer returns each 'lines' item exactly (null: nothing written). Each 'retention' case lists the log files at the moment a new mission's file is created (the new one included) and the file names to delete, sorted.",
+  "limits": {"max_string": 64, "max_list": 16},
+  "kinds": {
+    "plan": {"drones": "int", "cap_ack": "bool"},
+    "preflight": {"ok": "bool", "problems": "str[]"},
+    "nondefault": {"param": "str", "value": "scalar"},
+    "cap_ack": {"text_version": "str", "airframe_max_cm": "int"},
+    "floor_change": {"from_pct": "int", "to_pct": "int"},
+    "takeoff": {"slot_cm": "int"},
+    "lane": {"lane": "int"},
+    "hold": {"cause": "str"},
+    "resume": {},
+    "alert": {"score_pm": "int", "lat_e7": "int?", "lon_e7": "int?"},
+    "found": {"lat_e7": "int?", "lon_e7": "int?"},
+    "return": {"cause": "str"},
+    "land": {"cause": "str", "landed": "bool"},
+    "land_all": {"drones": "int"},
+    "link": {"up": "bool"},
+    "external": {"mode": "str?"},
+    "battery": {"pct": "int?"},
+    "fence": {"x_cm": "int?", "y_cm": "int?"},
+    "done": {"landed": "int"}
+  },
+  "lines": [
+    {
+      "id": "lines.mission_flow",
+      "title": "A short mission: key order, sorted data keys, seq from 0",
+      "rules": ["L-FORMAT", "L-KINDS"],
+      "mission": "6f1c2a4e-0000-4000-8000-000000000002",
+      "entries": [
+        {"t": 1795000000000, "kind": "plan", "drone": null, "data": {"drones": 2, "cap_ack": false}},
+        {"t": 1795000000030, "kind": "preflight", "drone": "d1", "data": {"problems": ["gps_satellites", "home_offset"], "ok": false}},
+        {"t": 1795000001100, "kind": "takeoff", "drone": "d1", "data": {"slot_cm": 1000}},
+        {"t": 1795000006000, "kind": "lane", "drone": "d1", "data": {"lane": 0}},
+        {"t": 1795000006100, "kind": "resume", "drone": "d1", "data": {}},
+        {"t": 1795000008000, "kind": "battery", "drone": "d1", "data": {"pct": 30}},
+        {"t": 1795000008000, "kind": "return", "drone": "d1", "data": {"cause": "battery"}},
+        {"t": 1795000009000, "kind": "land", "drone": "d1", "data": {"landed": true}},
+        {"t": 1795000009000, "kind": "done", "drone": null, "data": {"landed": 2}}
+      ],
+      "lines": [
+        "{\"v\":1,\"t\":1795000000000,\"mission\":\"6f1c2a4e-0000-4000-8000-000000000002\",\"seq\":0,\"kind\":\"plan\",\"drone\":null,\"data\":{\"cap_ack\":false,\"drones\":2}}\n",
+        "{\"v\":1,\"t\":1795000000030,\"mission\":\"6f1c2a4e-0000-4000-8000-000000000002\",\"seq\":1,\"kind\":\"preflight\",\"drone\":\"d1\",\"data\":{\"ok\":false,\"problems\":[\"gps_satellites\",\"home_offset\"]}}\n",
+        "{\"v\":1,\"t\":1795000001100,\"mission\":\"6f1c2a4e-0000-4000-8000-000000000002\",\"seq\":2,\"kind\":\"takeoff\",\"drone\":\"d1\",\"data\":{\"slot_cm\":1000}}\n",
+        "{\"v\":1,\"t\":1795000006000,\"mission\":\"6f1c2a4e-0000-4000-8000-000000000002\",\"seq\":3,\"kind\":\"lane\",\"drone\":\"d1\",\"data\":{\"lane\":0}}\n",
+        "{\"v\":1,\"t\":1795000006100,\"mission\":\"6f1c2a4e-0000-4000-8000-000000000002\",\"seq\":4,\"kind\":\"resume\",\"drone\":\"d1\",\"data\":{}}\n",
+        "{\"v\":1,\"t\":1795000008000,\"mission\":\"6f1c2a4e-0000-4000-8000-000000000002\",\"seq\":5,\"kind\":\"battery\",\"drone\":\"d1\",\"data\":{\"pct\":30}}\n",
+        "{\"v\":1,\"t\":1795000008000,\"mission\":\"6f1c2a4e-0000-4000-8000-000000000002\",\"seq\":6,\"kind\":\"return\",\"drone\":\"d1\",\"data\":{\"cause\":\"battery\"}}\n",
+        "{\"v\":1,\"t\":1795000009000,\"mission\":\"6f1c2a4e-0000-4000-8000-000000000002\",\"seq\":7,\"kind\":\"land\",\"drone\":\"d1\",\"data\":{\"landed\":true}}\n",
+        "{\"v\":1,\"t\":1795000009000,\"mission\":\"6f1c2a4e-0000-4000-8000-000000000002\",\"seq\":8,\"kind\":\"done\",\"drone\":null,\"data\":{\"landed\":2}}\n"
+      ]
+    },
+    {
+      "id": "lines.privacy",
+      "title": "Alerts and finds keep drone, score, time and place only; strings are cut to 64",
+      "rules": ["L-PRIVACY", "L-KINDS"],
+      "mission": "6f1c2a4e-0000-4000-8000-000000000002",
+      "entries": [
+        {
+          "t": 1795000000000,
+          "kind": "alert",
+          "drone": "d1",
+          "data": {
+            "score_pm": 910,
+            "lat_e7": 406894450,
+            "lon_e7": -1117306000,
+            "image": "iVBORw0KGgoAAAANSUhEUg==",
+            "embedding": [1, 2, 3],
+            "target_photo": "target.jpg",
+            "api_key": "sk-test-0000"
+          }
+        },
+        {"t": 1795000000001, "kind": "found", "drone": "d1", "data": {"lat_e7": 406894450, "lon_e7": -1117306000, "score_pm": 910, "frame": "AAAA"}},
+        {"t": 1795000000002, "kind": "alert", "drone": "d2", "data": {"score_pm": "0.91", "lat_e7": null, "lon_e7": null}},
+        {
+          "t": 1795000000003,
+          "kind": "external",
+          "drone": "d1",
+          "data": {"mode": "MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM"}
+        },
+        {"t": 1795000000004, "kind": "found", "drone": "d2", "data": {"lat_e7": 1.5, "lon_e7": true}}
+      ],
+      "lines": [
+        "{\"v\":1,\"t\":1795000000000,\"mission\":\"6f1c2a4e-0000-4000-8000-000000000002\",\"seq\":0,\"kind\":\"alert\",\"drone\":\"d1\",\"data\":{\"lat_e7\":406894450,\"lon_e7\":-1117306000,\"score_pm\":910}}\n",
+        "{\"v\":1,\"t\":1795000000001,\"mission\":\"6f1c2a4e-0000-4000-8000-000000000002\",\"seq\":1,\"kind\":\"found\",\"drone\":\"d1\",\"data\":{\"lat_e7\":406894450,\"lon_e7\":-1117306000}}\n",
+        "{\"v\":1,\"t\":1795000000002,\"mission\":\"6f1c2a4e-0000-4000-8000-000000000002\",\"seq\":2,\"kind\":\"alert\",\"drone\":\"d2\",\"data\":{\"lat_e7\":null,\"lon_e7\":null}}\n",
+        "{\"v\":1,\"t\":1795000000003,\"mission\":\"6f1c2a4e-0000-4000-8000-000000000002\",\"seq\":3,\"kind\":\"external\",\"drone\":\"d1\",\"data\":{\"mode\":\"MMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMMM\"}}\n",
+        "{\"v\":1,\"t\":1795000000004,\"mission\":\"6f1c2a4e-0000-4000-8000-000000000002\",\"seq\":4,\"kind\":\"found\",\"drone\":\"d2\",\"data\":{}}\n"
+      ],
+      "note": "score_pm given as text and lat/lon given as a float or a boolean have the wrong type and are dropped."
+    },
+    {
+      "id": "lines.unknown_kind",
+      "title": "An unknown kind writes nothing and does not use a seq",
+      "rules": ["L-KINDS"],
+      "mission": "6f1c2a4e-0000-4000-8000-000000000002",
+      "entries": [
+        {"t": 1795000000000, "kind": "photo", "drone": "d1", "data": {"data": "AAAA"}},
+        {"t": 1795000000001, "kind": "link", "drone": "d1", "data": {"up": false}},
+        {"t": 1795000000002, "kind": "debug", "drone": null, "data": {}},
+        {"t": 1795000000003, "kind": "land_all", "drone": null, "data": {"drones": 2}}
+      ],
+      "lines": [
+        null,
+        "{\"v\":1,\"t\":1795000000001,\"mission\":\"6f1c2a4e-0000-4000-8000-000000000002\",\"seq\":0,\"kind\":\"link\",\"drone\":\"d1\",\"data\":{\"up\":false}}\n",
+        null,
+        "{\"v\":1,\"t\":1795000000003,\"mission\":\"6f1c2a4e-0000-4000-8000-000000000002\",\"seq\":1,\"kind\":\"land_all\",\"drone\":null,\"data\":{\"drones\":2}}\n"
+      ]
+    },
+    {
+      "id": "lines.escapes",
+      "title": "String escapes, raw non-ASCII, and the app-written kinds",
+      "rules": ["L-FORMAT", "L-KINDS"],
+      "mission": "6f1c2a4e-0000-4000-8000-000000000002",
+      "entries": [
+        {
+          "t": 1795000000000,
+          "kind": "cap_ack",
+          "drone": null,
+          "data": {"text_version": "v1 \"FAA\" \\ line\nnext\t\u0001\r", "airframe_max_cm": 15000}
+        },
+        {"t": 1795000000001, "kind": "nondefault", "drone": null, "data": {"param": "envelope.ceiling_cm", "value": 2500}},
+        {"t": 1795000000002, "kind": "nondefault", "drone": null, "data": {"param": "regulatory.altitude_cap_on", "value": false}},
+        {"t": 1795000000003, "kind": "nondefault", "drone": null, "data": {"param": "note", "value": "Zoë/ä"}},
+        {"t": 1795000000004, "kind": "floor_change", "drone": "d1", "data": {"from_pct": 30, "to_pct": 20}},
+        {"t": 1795000000005, "kind": "fence", "drone": "d1", "data": {"x_cm": 3301, "y_cm": -3300}},
+        {"t": 1795000000006, "kind": "battery", "drone": "d1", "data": {"pct": null}},
+        {"t": 1795000000007, "kind": "hold", "drone": "d1", "data": {"cause": "alert", "score_pm": 910}}
+      ],
+      "lines": [
+        "{\"v\":1,\"t\":1795000000000,\"mission\":\"6f1c2a4e-0000-4000-8000-000000000002\",\"seq\":0,\"kind\":\"cap_ack\",\"drone\":null,\"data\":{\"airframe_max_cm\":15000,\"text_version\":\"v1 \\\"FAA\\\" \\\\ line\\nnext\\t\\u0001\\r\"}}\n",
+        "{\"v\":1,\"t\":1795000000001,\"mission\":\"6f1c2a4e-0000-4000-8000-000000000002\",\"seq\":1,\"kind\":\"nondefault\",\"drone\":null,\"data\":{\"param\":\"envelope.ceiling_cm\",\"value\":2500}}\n",
+        "{\"v\":1,\"t\":1795000000002,\"mission\":\"6f1c2a4e-0000-4000-8000-000000000002\",\"seq\":2,\"kind\":\"nondefault\",\"drone\":null,\"data\":{\"param\":\"regulatory.altitude_cap_on\",\"value\":false}}\n",
+        "{\"v\":1,\"t\":1795000000003,\"mission\":\"6f1c2a4e-0000-4000-8000-000000000002\",\"seq\":3,\"kind\":\"nondefault\",\"drone\":null,\"data\":{\"param\":\"note\",\"value\":\"Zoë/ä\"}}\n",
+        "{\"v\":1,\"t\":1795000000004,\"mission\":\"6f1c2a4e-0000-4000-8000-000000000002\",\"seq\":4,\"kind\":\"floor_change\",\"drone\":\"d1\",\"data\":{\"from_pct\":30,\"to_pct\":20}}\n",
+        "{\"v\":1,\"t\":1795000000005,\"mission\":\"6f1c2a4e-0000-4000-8000-000000000002\",\"seq\":5,\"kind\":\"fence\",\"drone\":\"d1\",\"data\":{\"x_cm\":3301,\"y_cm\":-3300}}\n",
+        "{\"v\":1,\"t\":1795000000006,\"mission\":\"6f1c2a4e-0000-4000-8000-000000000002\",\"seq\":6,\"kind\":\"battery\",\"drone\":\"d1\",\"data\":{\"pct\":null}}\n",
+        "{\"v\":1,\"t\":1795000000007,\"mission\":\"6f1c2a4e-0000-4000-8000-000000000002\",\"seq\":7,\"kind\":\"hold\",\"drone\":\"d1\",\"data\":{\"cause\":\"alert\"}}\n"
+      ]
+    }
+  ],
+  "retention": [
+    {
+      "id": "retention.twenty_one",
+      "title": "A 21st mission deletes the oldest file",
+      "rules": ["L-RETENTION"],
+      "keep": 20,
+      "files": [
+        {"name": "00000000-0000-4000-8000-000000000000.jsonl", "first_t": 1795000020000},
+        {"name": "00000000-0000-4000-8000-000000000001.jsonl", "first_t": 1795000019000},
+        {"name": "00000000-0000-4000-8000-000000000002.jsonl", "first_t": 1795000018000},
+        {"name": "00000000-0000-4000-8000-000000000003.jsonl", "first_t": 1795000017000},
+        {"name": "00000000-0000-4000-8000-000000000004.jsonl", "first_t": 1795000016000},
+        {"name": "00000000-0000-4000-8000-000000000005.jsonl", "first_t": 1795000015000},
+        {"name": "00000000-0000-4000-8000-000000000006.jsonl", "first_t": 1795000014000},
+        {"name": "00000000-0000-4000-8000-000000000007.jsonl", "first_t": 1795000013000},
+        {"name": "00000000-0000-4000-8000-000000000008.jsonl", "first_t": 1795000012000},
+        {"name": "00000000-0000-4000-8000-000000000009.jsonl", "first_t": 1795000011000},
+        {"name": "00000000-0000-4000-8000-000000000010.jsonl", "first_t": 1795000010000},
+        {"name": "00000000-0000-4000-8000-000000000011.jsonl", "first_t": 1795000009000},
+        {"name": "00000000-0000-4000-8000-000000000012.jsonl", "first_t": 1795000008000},
+        {"name": "00000000-0000-4000-8000-000000000013.jsonl", "first_t": 1795000007000},
+        {"name": "00000000-0000-4000-8000-000000000014.jsonl", "first_t": 1795000006000},
+        {"name": "00000000-0000-4000-8000-000000000015.jsonl", "first_t": 1795000005000},
+        {"name": "00000000-0000-4000-8000-000000000016.jsonl", "first_t": 1795000004000},
+        {"name": "00000000-0000-4000-8000-000000000017.jsonl", "first_t": 1795000003000},
+        {"name": "00000000-0000-4000-8000-000000000018.jsonl", "first_t": 1795000002000},
+        {"name": "00000000-0000-4000-8000-000000000019.jsonl", "first_t": 1795000001000},
+        {"name": "00000000-0000-4000-8000-000000000020.jsonl", "first_t": 1795000000000}
+      ],
+      "delete": ["00000000-0000-4000-8000-000000000020.jsonl"]
+    },
+    {
+      "id": "retention.tie_by_name",
+      "title": "Equal first times are ordered by name",
+      "rules": ["L-RETENTION"],
+      "keep": 20,
+      "files": [
+        {"name": "00000000-0000-4000-8000-000000000000.jsonl", "first_t": 1795000000000},
+        {"name": "00000000-0000-4000-8000-000000000001.jsonl", "first_t": 1795000000000},
+        {"name": "00000000-0000-4000-8000-000000000002.jsonl", "first_t": 1795000000000},
+        {"name": "00000000-0000-4000-8000-000000000003.jsonl", "first_t": 1795000003000},
+        {"name": "00000000-0000-4000-8000-000000000004.jsonl", "first_t": 1795000004000},
+        {"name": "00000000-0000-4000-8000-000000000005.jsonl", "first_t": 1795000005000},
+        {"name": "00000000-0000-4000-8000-000000000006.jsonl", "first_t": 1795000006000},
+        {"name": "00000000-0000-4000-8000-000000000007.jsonl", "first_t": 1795000007000},
+        {"name": "00000000-0000-4000-8000-000000000008.jsonl", "first_t": 1795000008000},
+        {"name": "00000000-0000-4000-8000-000000000009.jsonl", "first_t": 1795000009000},
+        {"name": "00000000-0000-4000-8000-000000000010.jsonl", "first_t": 1795000010000},
+        {"name": "00000000-0000-4000-8000-000000000011.jsonl", "first_t": 1795000011000},
+        {"name": "00000000-0000-4000-8000-000000000012.jsonl", "first_t": 1795000012000},
+        {"name": "00000000-0000-4000-8000-000000000013.jsonl", "first_t": 1795000013000},
+        {"name": "00000000-0000-4000-8000-000000000014.jsonl", "first_t": 1795000014000},
+        {"name": "00000000-0000-4000-8000-000000000015.jsonl", "first_t": 1795000015000},
+        {"name": "00000000-0000-4000-8000-000000000016.jsonl", "first_t": 1795000016000},
+        {"name": "00000000-0000-4000-8000-000000000017.jsonl", "first_t": 1795000017000},
+        {"name": "00000000-0000-4000-8000-000000000018.jsonl", "first_t": 1795000018000},
+        {"name": "00000000-0000-4000-8000-000000000019.jsonl", "first_t": 1795000019000},
+        {"name": "00000000-0000-4000-8000-000000000020.jsonl", "first_t": 1795000020000},
+        {"name": "00000000-0000-4000-8000-000000000021.jsonl", "first_t": 1795000021000}
+      ],
+      "delete": ["00000000-0000-4000-8000-000000000000.jsonl", "00000000-0000-4000-8000-000000000001.jsonl"]
+    },
+    {
+      "id": "retention.under_limit",
+      "title": "Five files: nothing deleted",
+      "rules": ["L-RETENTION"],
+      "keep": 20,
+      "files": [
+        {"name": "00000000-0000-4000-8000-000000000000.jsonl", "first_t": 1795000000000},
+        {"name": "00000000-0000-4000-8000-000000000001.jsonl", "first_t": 1795000000001},
+        {"name": "00000000-0000-4000-8000-000000000002.jsonl", "first_t": 1795000000002},
+        {"name": "00000000-0000-4000-8000-000000000003.jsonl", "first_t": 1795000000003},
+        {"name": "00000000-0000-4000-8000-000000000004.jsonl", "first_t": 1795000000004}
+      ],
+      "delete": []
+    }
+  ]
+}
