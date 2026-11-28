@@ -1,0 +1,671 @@
+{
+ "schema": "flightrisk-diag-region-cases/1",
+ "doc": "Missing signal keys are absent (null).",
+ "cases": [
+  {
+   "name": "german phone at home",
+   "signals": {
+    "locale": "DE",
+    "sim": "de",
+    "network": "de",
+    "time_zone": "Europe/Berlin"
+   },
+   "classes": {
+    "locale": "in",
+    "sim": "in",
+    "network": "in",
+    "time_zone": "in"
+   },
+   "verdict": "consent_required"
+  },
+  {
+   "name": "us phone at home",
+   "signals": {
+    "locale": "US",
+    "sim": "us",
+    "network": "us",
+    "time_zone": "America/New_York"
+   },
+   "classes": {
+    "locale": "out",
+    "sim": "out",
+    "network": "out",
+    "time_zone": "out"
+   },
+   "verdict": "default_on"
+  },
+  {
+   "name": "us iphone at home",
+   "signals": {
+    "locale": "US",
+    "time_zone": "America/Chicago"
+   },
+   "classes": {
+    "locale": "out",
+    "sim": "absent",
+    "network": "absent",
+    "time_zone": "out"
+   },
+   "verdict": "default_on"
+  },
+  {
+   "name": "us iphone in paris",
+   "signals": {
+    "locale": "US",
+    "time_zone": "Europe/Paris"
+   },
+   "classes": {
+    "locale": "out",
+    "sim": "absent",
+    "network": "absent",
+    "time_zone": "in"
+   },
+   "verdict": "consent_required"
+  },
+  {
+   "name": "us android roaming in spain",
+   "signals": {
+    "locale": "US",
+    "sim": "us",
+    "network": "es",
+    "time_zone": "America/New_York"
+   },
+   "classes": {
+    "locale": "out",
+    "sim": "out",
+    "network": "in",
+    "time_zone": "out"
+   },
+   "verdict": "consent_required"
+  },
+  {
+   "name": "uk sim only",
+   "signals": {
+    "sim": "gb"
+   },
+   "classes": {
+    "locale": "absent",
+    "sim": "in",
+    "network": "absent",
+    "time_zone": "absent"
+   },
+   "verdict": "consent_required"
+  },
+  {
+   "name": "one outside signal is not enough",
+   "signals": {
+    "locale": "US"
+   },
+   "classes": {
+    "locale": "out",
+    "sim": "absent",
+    "network": "absent",
+    "time_zone": "absent"
+   },
+   "verdict": "ask"
+  },
+  {
+   "name": "no signals",
+   "signals": {},
+   "classes": {
+    "locale": "absent",
+    "sim": "absent",
+    "network": "absent",
+    "time_zone": "absent"
+   },
+   "verdict": "ask"
+  },
+  {
+   "name": "all empty strings",
+   "signals": {
+    "locale": "",
+    "sim": "",
+    "network": "",
+    "time_zone": ""
+   },
+   "classes": {
+    "locale": "absent",
+    "sim": "absent",
+    "network": "absent",
+    "time_zone": "absent"
+   },
+   "verdict": "ask"
+  },
+  {
+   "name": "unknown locale region and utc",
+   "signals": {
+    "locale": "ZZ",
+    "time_zone": "UTC"
+   },
+   "classes": {
+    "locale": "absent",
+    "sim": "absent",
+    "network": "absent",
+    "time_zone": "unclear"
+   },
+   "verdict": "ask"
+  },
+  {
+   "name": "signals disagree outside then unclear",
+   "signals": {
+    "locale": "US",
+    "sim": "us",
+    "time_zone": "Etc/GMT-1"
+   },
+   "classes": {
+    "locale": "out",
+    "sim": "out",
+    "network": "absent",
+    "time_zone": "unclear"
+   },
+   "verdict": "ask"
+  },
+  {
+   "name": "android custom offset id",
+   "signals": {
+    "locale": "CA",
+    "sim": "ca",
+    "time_zone": "GMT+01:00"
+   },
+   "classes": {
+    "locale": "out",
+    "sim": "out",
+    "network": "absent",
+    "time_zone": "unclear"
+   },
+   "verdict": "ask"
+  },
+  {
+   "name": "cet is unclear",
+   "signals": {
+    "locale": "CA",
+    "time_zone": "CET"
+   },
+   "classes": {
+    "locale": "out",
+    "sim": "absent",
+    "network": "absent",
+    "time_zone": "unclear"
+   },
+   "verdict": "ask"
+  },
+  {
+   "name": "macro region locale",
+   "signals": {
+    "locale": "150",
+    "time_zone": "America/Toronto"
+   },
+   "classes": {
+    "locale": "unclear",
+    "sim": "absent",
+    "network": "absent",
+    "time_zone": "out"
+   },
+   "verdict": "ask"
+  },
+  {
+   "name": "cldr eu locale",
+   "signals": {
+    "locale": "EU",
+    "time_zone": "America/Toronto"
+   },
+   "classes": {
+    "locale": "in",
+    "sim": "absent",
+    "network": "absent",
+    "time_zone": "out"
+   },
+   "verdict": "consent_required"
+  },
+  {
+   "name": "lowercase and spaces",
+   "signals": {
+    "locale": " fr ",
+    "time_zone": " Europe/Paris "
+   },
+   "classes": {
+    "locale": "in",
+    "sim": "absent",
+    "network": "absent",
+    "time_zone": "in"
+   },
+   "verdict": "consent_required"
+  },
+  {
+   "name": "reunion",
+   "signals": {
+    "locale": "FR",
+    "time_zone": "Indian/Reunion"
+   },
+   "classes": {
+    "locale": "in",
+    "sim": "absent",
+    "network": "absent",
+    "time_zone": "in"
+   },
+   "verdict": "consent_required"
+  },
+  {
+   "name": "reunion time zone with english locale",
+   "signals": {
+    "locale": "US",
+    "time_zone": "Indian/Reunion"
+   },
+   "classes": {
+    "locale": "out",
+    "sim": "absent",
+    "network": "absent",
+    "time_zone": "in"
+   },
+   "verdict": "consent_required"
+  },
+  {
+   "name": "guadeloupe sim",
+   "signals": {
+    "locale": "US",
+    "sim": "gp",
+    "network": "gp",
+    "time_zone": "America/Guadeloupe"
+   },
+   "classes": {
+    "locale": "out",
+    "sim": "in",
+    "network": "in",
+    "time_zone": "in"
+   },
+   "verdict": "consent_required"
+  },
+  {
+   "name": "iceland",
+   "signals": {
+    "locale": "IS",
+    "time_zone": "Atlantic/Reykjavik"
+   },
+   "classes": {
+    "locale": "in",
+    "sim": "absent",
+    "network": "absent",
+    "time_zone": "in"
+   },
+   "verdict": "consent_required"
+  },
+  {
+   "name": "liechtenstein time zone",
+   "signals": {
+    "locale": "CH",
+    "time_zone": "Europe/Vaduz"
+   },
+   "classes": {
+    "locale": "out",
+    "sim": "absent",
+    "network": "absent",
+    "time_zone": "in"
+   },
+   "verdict": "consent_required"
+  },
+  {
+   "name": "swiss phone",
+   "signals": {
+    "locale": "CH",
+    "sim": "ch",
+    "network": "ch",
+    "time_zone": "Europe/Zurich"
+   },
+   "classes": {
+    "locale": "out",
+    "sim": "out",
+    "network": "out",
+    "time_zone": "unclear"
+   },
+   "verdict": "ask"
+  },
+  {
+   "name": "swiss iphone",
+   "signals": {
+    "locale": "CH",
+    "time_zone": "Europe/Zurich"
+   },
+   "classes": {
+    "locale": "out",
+    "sim": "absent",
+    "network": "absent",
+    "time_zone": "unclear"
+   },
+   "verdict": "ask"
+  },
+  {
+   "name": "norway",
+   "signals": {
+    "locale": "NO",
+    "time_zone": "Europe/Oslo"
+   },
+   "classes": {
+    "locale": "in",
+    "sim": "absent",
+    "network": "absent",
+    "time_zone": "in"
+   },
+   "verdict": "consent_required"
+  },
+  {
+   "name": "svalbard",
+   "signals": {
+    "locale": "NO",
+    "time_zone": "Arctic/Longyearbyen"
+   },
+   "classes": {
+    "locale": "in",
+    "sim": "absent",
+    "network": "absent",
+    "time_zone": "in"
+   },
+   "verdict": "consent_required"
+  },
+  {
+   "name": "jersey",
+   "signals": {
+    "locale": "GB",
+    "time_zone": "Europe/Jersey"
+   },
+   "classes": {
+    "locale": "in",
+    "sim": "absent",
+    "network": "absent",
+    "time_zone": "in"
+   },
+   "verdict": "consent_required"
+  },
+  {
+   "name": "gibraltar",
+   "signals": {
+    "locale": "GI",
+    "time_zone": "Europe/Gibraltar"
+   },
+   "classes": {
+    "locale": "in",
+    "sim": "absent",
+    "network": "absent",
+    "time_zone": "in"
+   },
+   "verdict": "consent_required"
+  },
+  {
+   "name": "legacy belfast id",
+   "signals": {
+    "locale": "US",
+    "time_zone": "Europe/Belfast"
+   },
+   "classes": {
+    "locale": "out",
+    "sim": "absent",
+    "network": "absent",
+    "time_zone": "in"
+   },
+   "verdict": "consent_required"
+  },
+  {
+   "name": "legacy eire id",
+   "signals": {
+    "locale": "US",
+    "time_zone": "Eire"
+   },
+   "classes": {
+    "locale": "out",
+    "sim": "absent",
+    "network": "absent",
+    "time_zone": "in"
+   },
+   "verdict": "consent_required"
+  },
+  {
+   "name": "cyprus",
+   "signals": {
+    "locale": "CY",
+    "time_zone": "Asia/Nicosia"
+   },
+   "classes": {
+    "locale": "in",
+    "sim": "absent",
+    "network": "absent",
+    "time_zone": "in"
+   },
+   "verdict": "consent_required"
+  },
+  {
+   "name": "canaries",
+   "signals": {
+    "locale": "US",
+    "time_zone": "Atlantic/Canary"
+   },
+   "classes": {
+    "locale": "out",
+    "sim": "absent",
+    "network": "absent",
+    "time_zone": "in"
+   },
+   "verdict": "consent_required"
+  },
+  {
+   "name": "serbia is unclear",
+   "signals": {
+    "locale": "RS",
+    "sim": "rs",
+    "time_zone": "Europe/Belgrade"
+   },
+   "classes": {
+    "locale": "out",
+    "sim": "out",
+    "network": "absent",
+    "time_zone": "unclear"
+   },
+   "verdict": "ask"
+  },
+  {
+   "name": "dubai is unclear",
+   "signals": {
+    "locale": "AE",
+    "sim": "ae",
+    "network": "ae",
+    "time_zone": "Asia/Dubai"
+   },
+   "classes": {
+    "locale": "out",
+    "sim": "out",
+    "network": "out",
+    "time_zone": "unclear"
+   },
+   "verdict": "ask"
+  },
+  {
+   "name": "kenya is unclear",
+   "signals": {
+    "locale": "KE",
+    "time_zone": "Africa/Nairobi"
+   },
+   "classes": {
+    "locale": "out",
+    "sim": "absent",
+    "network": "absent",
+    "time_zone": "unclear"
+   },
+   "verdict": "ask"
+  },
+  {
+   "name": "monaco is outside",
+   "signals": {
+    "locale": "MC",
+    "sim": "mc",
+    "time_zone": "Europe/Monaco"
+   },
+   "classes": {
+    "locale": "out",
+    "sim": "out",
+    "network": "absent",
+    "time_zone": "out"
+   },
+   "verdict": "default_on"
+  },
+  {
+   "name": "switzerland locale with german sim",
+   "signals": {
+    "locale": "CH",
+    "sim": "de",
+    "time_zone": "Europe/Zurich"
+   },
+   "classes": {
+    "locale": "out",
+    "sim": "in",
+    "network": "absent",
+    "time_zone": "unclear"
+   },
+   "verdict": "consent_required"
+  },
+  {
+   "name": "turkey",
+   "signals": {
+    "locale": "TR",
+    "sim": "tr",
+    "network": "tr",
+    "time_zone": "Europe/Istanbul"
+   },
+   "classes": {
+    "locale": "out",
+    "sim": "out",
+    "network": "out",
+    "time_zone": "out"
+   },
+   "verdict": "default_on"
+  },
+  {
+   "name": "russia europe zone",
+   "signals": {
+    "locale": "RU",
+    "time_zone": "Europe/Moscow"
+   },
+   "classes": {
+    "locale": "out",
+    "sim": "absent",
+    "network": "absent",
+    "time_zone": "out"
+   },
+   "verdict": "default_on"
+  },
+  {
+   "name": "japan",
+   "signals": {
+    "locale": "JP",
+    "sim": "jp",
+    "network": "jp",
+    "time_zone": "Asia/Tokyo"
+   },
+   "classes": {
+    "locale": "out",
+    "sim": "out",
+    "network": "out",
+    "time_zone": "out"
+   },
+   "verdict": "default_on"
+  },
+  {
+   "name": "brazil",
+   "signals": {
+    "locale": "BR",
+    "time_zone": "America/Sao_Paulo"
+   },
+   "classes": {
+    "locale": "out",
+    "sim": "absent",
+    "network": "absent",
+    "time_zone": "out"
+   },
+   "verdict": "default_on"
+  },
+  {
+   "name": "three letter code is unclear",
+   "signals": {
+    "locale": "DEU",
+    "time_zone": "America/Chicago"
+   },
+   "classes": {
+    "locale": "unclear",
+    "sim": "absent",
+    "network": "absent",
+    "time_zone": "out"
+   },
+   "verdict": "ask"
+  },
+  {
+   "name": "legacy single word is unclear",
+   "signals": {
+    "locale": "JP",
+    "time_zone": "Japan"
+   },
+   "classes": {
+    "locale": "out",
+    "sim": "absent",
+    "network": "absent",
+    "time_zone": "unclear"
+   },
+   "verdict": "ask"
+  },
+  {
+   "name": "nonsense time zone",
+   "signals": {
+    "locale": "US",
+    "time_zone": "Mars/Olympus"
+   },
+   "classes": {
+    "locale": "out",
+    "sim": "absent",
+    "network": "absent",
+    "time_zone": "unclear"
+   },
+   "verdict": "ask"
+  },
+  {
+   "name": "network placeholder",
+   "signals": {
+    "locale": "US",
+    "network": "--",
+    "time_zone": "America/Denver"
+   },
+   "classes": {
+    "locale": "out",
+    "sim": "absent",
+    "network": "absent",
+    "time_zone": "out"
+   },
+   "verdict": "default_on"
+  },
+  {
+   "name": "eu sim in us",
+   "signals": {
+    "locale": "US",
+    "sim": "it",
+    "network": "us",
+    "time_zone": "America/Los_Angeles"
+   },
+   "classes": {
+    "locale": "out",
+    "sim": "in",
+    "network": "out",
+    "time_zone": "out"
+   },
+   "verdict": "consent_required"
+  },
+  {
+   "name": "greek el alias",
+   "signals": {
+    "locale": "EL",
+    "time_zone": "Asia/Tokyo"
+   },
+   "classes": {
+    "locale": "in",
+    "sim": "absent",
+    "network": "absent",
+    "time_zone": "out"
+   },
+   "verdict": "consent_required"
+  }
+ ]
+}

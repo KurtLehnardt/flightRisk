@@ -1,0 +1,360 @@
+{
+ "schema": "flightrisk-diag-deny/1",
+ "doc": "Layer 2 tokenizes a key with key_token_pattern (lowercased), then names the first rule whose words appear as consecutive tokens; the last word may carry a plural s or es. Booleans and nulls under a denied key are kept; any other value becomes [redacted:<rule>]. Layer 3 applies value_rules in order to every string: each match becomes the text of group keep (none when 0), then [redacted:<rule>], then suffix. Patterns use ASCII semantics.",
+ "key_token_pattern": "[A-Z]+(?![a-z])|[A-Z]?[a-z]+|[0-9]+",
+ "plural_suffixes": [
+  "s",
+  "es"
+ ],
+ "words": [
+  {
+   "rule": "edge_token",
+   "tokens": [
+    "edge",
+    "token"
+   ]
+  },
+  {
+   "rule": "api_key",
+   "tokens": [
+    "api",
+    "key"
+   ]
+  },
+  {
+   "rule": "api_key",
+   "tokens": [
+    "apikey"
+   ]
+  },
+  {
+   "rule": "private_key",
+   "tokens": [
+    "private",
+    "key"
+   ]
+  },
+  {
+   "rule": "access_key",
+   "tokens": [
+    "access",
+    "key"
+   ]
+  },
+  {
+   "rule": "session_key",
+   "tokens": [
+    "session",
+    "key"
+   ]
+  },
+  {
+   "rule": "reid",
+   "tokens": [
+    "re",
+    "id"
+   ]
+  },
+  {
+   "rule": "reid",
+   "tokens": [
+    "reid"
+   ]
+  },
+  {
+   "rule": "image",
+   "tokens": [
+    "image"
+   ]
+  },
+  {
+   "rule": "frame",
+   "tokens": [
+    "frame"
+   ]
+  },
+  {
+   "rule": "jpeg",
+   "tokens": [
+    "jpeg"
+   ]
+  },
+  {
+   "rule": "jpeg",
+   "tokens": [
+    "jpg"
+   ]
+  },
+  {
+   "rule": "png",
+   "tokens": [
+    "png"
+   ]
+  },
+  {
+   "rule": "bitmap",
+   "tokens": [
+    "bitmap"
+   ]
+  },
+  {
+   "rule": "thumbnail",
+   "tokens": [
+    "thumbnail"
+   ]
+  },
+  {
+   "rule": "snapshot",
+   "tokens": [
+    "snapshot"
+   ]
+  },
+  {
+   "rule": "crop",
+   "tokens": [
+    "crop"
+   ]
+  },
+  {
+   "rule": "photo",
+   "tokens": [
+    "photo"
+   ]
+  },
+  {
+   "rule": "face",
+   "tokens": [
+    "face"
+   ]
+  },
+  {
+   "rule": "embedding",
+   "tokens": [
+    "embedding"
+   ]
+  },
+  {
+   "rule": "vector",
+   "tokens": [
+    "vector"
+   ]
+  },
+  {
+   "rule": "token",
+   "tokens": [
+    "token"
+   ]
+  },
+  {
+   "rule": "secret",
+   "tokens": [
+    "secret"
+   ]
+  },
+  {
+   "rule": "dsn",
+   "tokens": [
+    "dsn"
+   ]
+  },
+  {
+   "rule": "password",
+   "tokens": [
+    "password"
+   ]
+  },
+  {
+   "rule": "password",
+   "tokens": [
+    "passwd"
+   ]
+  },
+  {
+   "rule": "password",
+   "tokens": [
+    "pwd"
+   ]
+  },
+  {
+   "rule": "psk",
+   "tokens": [
+    "psk"
+   ]
+  },
+  {
+   "rule": "passphrase",
+   "tokens": [
+    "passphrase"
+   ]
+  },
+  {
+   "rule": "keystore",
+   "tokens": [
+    "keystore"
+   ]
+  },
+  {
+   "rule": "keychain",
+   "tokens": [
+    "keychain"
+   ]
+  },
+  {
+   "rule": "authorization",
+   "tokens": [
+    "authorization"
+   ]
+  },
+  {
+   "rule": "authorization",
+   "tokens": [
+    "auth"
+   ]
+  },
+  {
+   "rule": "cookie",
+   "tokens": [
+    "cookie"
+   ]
+  },
+  {
+   "rule": "credential",
+   "tokens": [
+    "credential"
+   ]
+  }
+ ],
+ "value_rules": [
+  {
+   "rule": "data_uri",
+   "pattern": "(?i)data:[a-z0-9.+-]+/[a-z0-9.+-]+[;,][^ \\t\\r\\n\"']*",
+   "keep": 0,
+   "suffix": ""
+  },
+  {
+   "rule": "image_base64",
+   "pattern": "(?:/9j/|iVBORw0KGgo|R0lGOD|UklGR)[A-Za-z0-9+/=]*",
+   "keep": 0,
+   "suffix": ""
+  },
+  {
+   "rule": "grafana_token",
+   "pattern": "gl(?:c|sa)_[A-Za-z0-9+/=_-]{8,}",
+   "keep": 0,
+   "suffix": ""
+  },
+  {
+   "rule": "sentry_key",
+   "pattern": "(?i)(sentry_(?:key|secret)[ \\t]*=[ \\t]*)[^ \\t\\r\\n,;&\"']+",
+   "keep": 1,
+   "suffix": ""
+  },
+  {
+   "rule": "anthropic_key",
+   "pattern": "sk-ant-[A-Za-z0-9_\\-]{6,}",
+   "keep": 0,
+   "suffix": ""
+  },
+  {
+   "rule": "openai_key",
+   "pattern": "sk-(?:proj-)?[A-Za-z0-9_\\-]{16,}",
+   "keep": 0,
+   "suffix": ""
+  },
+  {
+   "rule": "github_token",
+   "pattern": "gh[pousr]_[A-Za-z0-9]{20,}",
+   "keep": 0,
+   "suffix": ""
+  },
+  {
+   "rule": "github_pat",
+   "pattern": "github_pat_[A-Za-z0-9_]{20,}",
+   "keep": 0,
+   "suffix": ""
+  },
+  {
+   "rule": "aws_key",
+   "pattern": "AKIA[0-9A-Z]{16}",
+   "keep": 0,
+   "suffix": ""
+  },
+  {
+   "rule": "google_key",
+   "pattern": "AIza[0-9A-Za-z_\\-]{30,}",
+   "keep": 0,
+   "suffix": ""
+  },
+  {
+   "rule": "slack_token",
+   "pattern": "xox[abpors]-[A-Za-z0-9\\-]{10,}",
+   "keep": 0,
+   "suffix": ""
+  },
+  {
+   "rule": "jwt",
+   "pattern": "eyJ[A-Za-z0-9_\\-]{8,}\\.[A-Za-z0-9_\\-]{8,}\\.[A-Za-z0-9_\\-]{8,}",
+   "keep": 0,
+   "suffix": ""
+  },
+  {
+   "rule": "url_userinfo",
+   "pattern": "(?i)([a-z][a-z0-9+.-]*://)[^/ \\t\\r\\n@?#]+@",
+   "keep": 1,
+   "suffix": "@"
+  },
+  {
+   "rule": "authorization",
+   "pattern": "(?i)(authorization[ \\t]*[:=][ \\t]*)(?!\\[redacted:)(?:\"[^\"]*\"|'[^']*'|[^ \\t\\r\\n,;]+(?:[ \\t]+[^ \\t\\r\\n,;]+)?)",
+   "keep": 1,
+   "suffix": ""
+  },
+  {
+   "rule": "bearer",
+   "pattern": "(?i)((?<![A-Za-z0-9_])(?:bearer|basic)[ \\t]+)(?!\\[redacted:)[A-Za-z0-9._~+/=-]{4,}",
+   "keep": 1,
+   "suffix": ""
+  },
+  {
+   "rule": "key_value",
+   "pattern": "(?i)((?<![A-Za-z0-9_-])[\"']?[A-Za-z0-9_-]*?(?:private[_ -]?key|session[_ -]?key|access[_ -]?key|edge[_ -]?token|authorization|api[_ -]?key|credential|passphrase|re[_ -]?id|embedding|thumbnail|keychain|keystore|password|snapshot|apikey|bitmap|cookie|passwd|secret|vector|frame|image|photo|token|auth|crop|face|jpeg|reid|dsn|jpg|png|psk|pwd)s?[\"']?[ \\t]*[:=][ \\t]*)(?!\\[redacted:)(?:\"[^\"]*\"|'[^']*'|[^ \\t\\r\\n,;&})\\]]+)",
+   "keep": 1,
+   "suffix": ""
+  },
+  {
+   "rule": "wifi_qr",
+   "pattern": "(?i)WIFI:[^\\r\\n]*",
+   "keep": 0,
+   "suffix": ""
+  },
+  {
+   "rule": "email",
+   "pattern": "(?<![A-Za-z0-9._%+-])[A-Za-z0-9._%+-]+@[A-Za-z0-9-]+(?:\\.[A-Za-z0-9-]+)*\\.[A-Za-z]{2,}",
+   "keep": 0,
+   "suffix": ""
+  },
+  {
+   "rule": "numeric_run",
+   "pattern": "(?<![0-9.])-?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][-+]?[0-9]+)?(?:(?:[ \\t\\r\\n]*[,;][ \\t\\r\\n]*|[ \\t\\r\\n]+)-?(?:[0-9]+(?:\\.[0-9]*)?|\\.[0-9]+)(?:[eE][-+]?[0-9]+)?){32,}",
+   "keep": 0,
+   "suffix": ""
+  },
+  {
+   "rule": "base64_run",
+   "pattern": "(?<![A-Za-z0-9+/_-])[A-Za-z0-9+/_-]{201,}={0,2}",
+   "keep": 0,
+   "suffix": ""
+  }
+ ],
+ "markers": {
+  "deny": "[redacted:<rule>]",
+  "value": "[redacted:<rule>]",
+  "binary": "[redacted:binary]",
+  "numeric_array": "[redacted:numeric_array]",
+  "depth": "[truncated:depth]",
+  "list_tail": "[truncated:<n>] as item list_max_items, after the first list_max_items - 1 items; n counts the items cut",
+  "map_tail_key": "_truncated_keys: n, beside the first map_max_keys - 1 keys in sorted order",
+  "string_tail": "...[truncated]",
+  "record_field": "[truncated]"
+ }
+}
