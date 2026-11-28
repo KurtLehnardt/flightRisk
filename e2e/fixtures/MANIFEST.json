@@ -1,0 +1,27 @@
+{
+  "files": {
+    "landscape.png": {
+      "sha256": "f86e61fc9af8bdddfc16917ff62d1e91b89e5d8ea8b26e5aab3d0c8b6bab7e85",
+      "kind": "image",
+      "synthetic": true
+    },
+    "mannequin.png": {
+      "sha256": "be146e75076a6f2a16b6a15f8bd734154bf58fe0809e75c1d5fa1293e40c5376",
+      "kind": "image",
+      "synthetic": true
+    },
+    "mannequin_blurred.png": {
+      "sha256": "02410fd902a97880bf28309dae4e437ccd48f5931a724594edf507420e6b5eee",
+      "kind": "image",
+      "synthetic": true
+    },
+    "tello_testsrc2.h264": {
+      "sha256": "dc736ffee8c5eadb78a080cbc94aff392aa881be9f36e79148252597fc3522eb",
+      "kind": "video",
+      "synthetic": true,
+      "width": 960,
+      "height": 720,
+      "fps": 30
+    }
+  }
+}

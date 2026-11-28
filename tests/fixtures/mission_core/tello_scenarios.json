@@ -1,0 +1,746 @@
+{
+  "v": 1,
+  "spec": "docs/design/phone-mission/spec.md section 5.2",
+  "about": "Tello guard cases, ported from flightrisk/drone/flight_guards.py, tello.py (settled_height) and lane_flight.py. Each case calls one pure guard function of the Tello adapter with 'input' and must return 'expect'. The values are FACT and READ_ONLY registry rows; none is ever shown to a user.",
+  "semantics": [
+    "takeoff_reply(reply, reply_after_ms, late_ms): reply null means no reply within takeoff.reply_timeout_s.",
+    "settle(params, since_ms, now_ms, packets): packets are state packets with arrival time, h and tof (null when absent); only packets with since_ms < at_ms <= now_ms and an h count; the window is the last 'samples' of them. Checks in order: too_few, stale, gap, burst, span, not_lifted, h_drift, tof_drift. Not settled and now_ms - since_ms >= timeout_ms: land.",
+    "slot_move(h, tof, slot_cm, ceiling_cm, min_move_cm, max_move_cm, clearance_cm): h and tof from the settled height.",
+    "refusal(reply, step, retries_done, flight_refusals_before, refusal_retries, refusals_per_flight, refusal_hold_ms): step is slot, lane or return; flight_refusals is the flight's transient refusal count after this reply.",
+    "return_moves(x_cm, y_cm, home_x_cm, home_y_cm, min_move_cm, max_move_cm): x is right, y is forward in the drone's takeoff frame (no yaw); x axis first, then y, then land.",
+    "keepalive(now_ms, last_sent_ms, interval_ms, busy) and land(attempts, replies): replies null is no answer."
+  ],
+  "cases": [
+    {
+      "id": "takeoff.reply_on_time",
+      "title": "An ok 3 s after the takeoff goes on to the settle wait",
+      "rules": ["TG-LATE"],
+      "guard": "takeoff_reply",
+      "input": {"late_ms": 10000, "reply": "ok", "reply_after_ms": 3000},
+      "expect": {"action": "settle"}
+    },
+    {
+      "id": "takeoff.reply_at_limit",
+      "title": "An ok exactly at takeoff.late_s is not late",
+      "rules": ["TG-LATE"],
+      "guard": "takeoff_reply",
+      "input": {"late_ms": 10000, "reply": "ok", "reply_after_ms": 10000},
+      "expect": {"action": "settle"}
+    },
+    {
+      "id": "takeoff.reply_late",
+      "title": "An ok later than takeoff.late_s lands instead of climbing (incident 2026-11-21: 8.8 s, and once 16 s)",
+      "rules": ["TG-LATE"],
+      "guard": "takeoff_reply",
+      "input": {"late_ms": 10000, "reply": "ok", "reply_after_ms": 10001},
+      "expect": {"action": "land", "reason": "takeoff_late"}
+    },
+    {
+      "id": "takeoff.reply_error",
+      "title": "An error reply to takeoff lands",
+      "rules": ["TG-LATE"],
+      "guard": "takeoff_reply",
+      "input": {"late_ms": 10000, "reply": "error Motor stop", "reply_after_ms": 500},
+      "expect": {"action": "land", "reason": "takeoff_refused"}
+    },
+    {
+      "id": "takeoff.no_reply",
+      "title": "No reply within takeoff.reply_timeout_s lands",
+      "rules": ["TG-LATE"],
+      "guard": "takeoff_reply",
+      "input": {"late_ms": 10000, "reply": null, "reply_after_ms": 20000},
+      "expect": {"action": "land", "reason": "takeoff_timeout"}
+    },
+    {
+      "id": "settle.steady",
+      "title": "Five fresh, lifted packets within 10 cm settle at the newest height and lowest distance",
+      "rules": ["TG-SETTLE"],
+      "guard": "settle",
+      "input": {
+        "params": {
+          "samples": 5,
+          "tolerance_cm": 10,
+          "timeout_ms": 5000,
+          "fresh_ms": 500,
+          "min_gap_ms": 50,
+          "burst_gap_ms": 10,
+          "ground_height_cm": 10,
+          "ground_tof_cm": 30,
+          "tof_out_of_range_cm": 6553
+        },
+        "since_ms": 1000,
+        "now_ms": 1520,
+        "packets": [
+          {"at_ms": 1100, "h": 80, "tof": 88},
+          {"at_ms": 1200, "h": 82, "tof": 90},
+          {"at_ms": 1300, "h": 85, "tof": 92},
+          {"at_ms": 1400, "h": 84, "tof": 90},
+          {"at_ms": 1500, "h": 83, "tof": 89}
+        ]
+      },
+      "expect": {"result": "settled", "h": 83, "tof": 88}
+    },
+    {
+      "id": "settle.stale_height_before_reply_ignored",
+      "title": "A height read before the takeoff reply never counts (the stale 100 cm of 2026-11-21)",
+      "rules": ["TG-SETTLE", "TG-LATE"],
+      "guard": "settle",
+      "input": {
+        "params": {
+          "samples": 5,
+          "tolerance_cm": 10,
+          "timeout_ms": 5000,
+          "fresh_ms": 500,
+          "min_gap_ms": 50,
+          "burst_gap_ms": 10,
+          "ground_height_cm": 10,
+          "ground_tof_cm": 30,
+          "tof_out_of_range_cm": 6553
+        },
+        "since_ms": 1000,
+        "now_ms": 1420,
+        "packets": [
+          {"at_ms": 950, "h": 100, "tof": 100},
+          {"at_ms": 1020, "h": 35, "tof": 40},
+          {"at_ms": 1120, "h": 35, "tof": 40},
+          {"at_ms": 1220, "h": 35, "tof": 40},
+          {"at_ms": 1320, "h": 35, "tof": 40}
+        ]
+      },
+      "expect": {"result": "wait", "reason": "too_few"}
+    },
+    {
+      "id": "settle.too_few",
+      "title": "Four packets are not enough",
+      "rules": ["TG-SETTLE"],
+      "guard": "settle",
+      "input": {
+        "params": {
+          "samples": 5,
+          "tolerance_cm": 10,
+          "timeout_ms": 5000,
+          "fresh_ms": 500,
+          "min_gap_ms": 50,
+          "burst_gap_ms": 10,
+          "ground_height_cm": 10,
+          "ground_tof_cm": 30,
+          "tof_out_of_range_cm": 6553
+        },
+        "since_ms": 1000,
+        "now_ms": 1420,
+        "packets": [
+          {"at_ms": 1100, "h": 80, "tof": 90},
+          {"at_ms": 1200, "h": 80, "tof": 90},
+          {"at_ms": 1300, "h": 80, "tof": 90},
+          {"at_ms": 1400, "h": 80, "tof": 90}
+        ]
+      },
+      "expect": {"result": "wait", "reason": "too_few"}
+    },
+    {
+      "id": "settle.stale_newest",
+      "title": "The newest packet older than 0.5 s is stale",
+      "rules": ["TG-SETTLE"],
+      "guard": "settle",
+      "input": {
+        "params": {
+          "samples": 5,
+          "tolerance_cm": 10,
+          "timeout_ms": 5000,
+          "fresh_ms": 500,
+          "min_gap_ms": 50,
+          "burst_gap_ms": 10,
+          "ground_height_cm": 10,
+          "ground_tof_cm": 30,
+          "tof_out_of_range_cm": 6553
+        },
+        "since_ms": 1000,
+        "now_ms": 2201,
+        "packets": [
+          {"at_ms": 1100, "h": 80, "tof": 90},
+          {"at_ms": 1250, "h": 80, "tof": 90},
+          {"at_ms": 1400, "h": 80, "tof": 90},
+          {"at_ms": 1550, "h": 80, "tof": 90},
+          {"at_ms": 1700, "h": 80, "tof": 90}
+        ]
+      },
+      "expect": {"result": "wait", "reason": "stale"}
+    },
+    {
+      "id": "settle.gap",
+      "title": "A gap of more than 0.5 s inside the run",
+      "rules": ["TG-SETTLE"],
+      "guard": "settle",
+      "input": {
+        "params": {
+          "samples": 5,
+          "tolerance_cm": 10,
+          "timeout_ms": 5000,
+          "fresh_ms": 500,
+          "min_gap_ms": 50,
+          "burst_gap_ms": 10,
+          "ground_height_cm": 10,
+          "ground_tof_cm": 30,
+          "tof_out_of_range_cm": 6553
+        },
+        "since_ms": 1000,
+        "now_ms": 2050,
+        "packets": [
+          {"at_ms": 1100, "h": 80, "tof": 90},
+          {"at_ms": 1200, "h": 80, "tof": 90},
+          {"at_ms": 1801, "h": 80, "tof": 90},
+          {"at_ms": 1901, "h": 80, "tof": 90},
+          {"at_ms": 2001, "h": 80, "tof": 90}
+        ]
+      },
+      "expect": {"result": "wait", "reason": "gap"}
+    },
+    {
+      "id": "settle.burst",
+      "title": "Packets closer than 10 ms are a backlog, not steady state",
+      "rules": ["TG-SETTLE"],
+      "guard": "settle",
+      "input": {
+        "params": {
+          "samples": 5,
+          "tolerance_cm": 10,
+          "timeout_ms": 5000,
+          "fresh_ms": 500,
+          "min_gap_ms": 50,
+          "burst_gap_ms": 10,
+          "ground_height_cm": 10,
+          "ground_tof_cm": 30,
+          "tof_out_of_range_cm": 6553
+        },
+        "since_ms": 1000,
+        "now_ms": 1500,
+        "packets": [
+          {"at_ms": 1100, "h": 80, "tof": 90},
+          {"at_ms": 1200, "h": 80, "tof": 90},
+          {"at_ms": 1300, "h": 80, "tof": 90},
+          {"at_ms": 1305, "h": 80, "tof": 90},
+          {"at_ms": 1400, "h": 80, "tof": 90}
+        ]
+      },
+      "expect": {"result": "wait", "reason": "burst"}
+    },
+    {
+      "id": "settle.span",
+      "title": "Five packets over less than 200 ms do not span enough time",
+      "rules": ["TG-SETTLE"],
+      "guard": "settle",
+      "input": {
+        "params": {
+          "samples": 5,
+          "tolerance_cm": 10,
+          "timeout_ms": 5000,
+          "fresh_ms": 500,
+          "min_gap_ms": 50,
+          "burst_gap_ms": 10,
+          "ground_height_cm": 10,
+          "ground_tof_cm": 30,
+          "tof_out_of_range_cm": 6553
+        },
+        "since_ms": 1000,
+        "now_ms": 1200,
+        "packets": [
+          {"at_ms": 1100, "h": 80, "tof": 90},
+          {"at_ms": 1120, "h": 80, "tof": 90},
+          {"at_ms": 1140, "h": 80, "tof": 90},
+          {"at_ms": 1160, "h": 80, "tof": 90},
+          {"at_ms": 1180, "h": 80, "tof": 90}
+        ]
+      },
+      "expect": {"result": "wait", "reason": "span"}
+    },
+    {
+      "id": "settle.not_lifted",
+      "title": "A packet at ground height means the takeoff is not done",
+      "rules": ["TG-SETTLE"],
+      "guard": "settle",
+      "input": {
+        "params": {
+          "samples": 5,
+          "tolerance_cm": 10,
+          "timeout_ms": 5000,
+          "fresh_ms": 500,
+          "min_gap_ms": 50,
+          "burst_gap_ms": 10,
+          "ground_height_cm": 10,
+          "ground_tof_cm": 30,
+          "tof_out_of_range_cm": 6553
+        },
+        "since_ms": 1000,
+        "now_ms": 1520,
+        "packets": [
+          {"at_ms": 1100, "h": 10, "tof": 90},
+          {"at_ms": 1200, "h": 20, "tof": 90},
+          {"at_ms": 1300, "h": 20, "tof": 90},
+          {"at_ms": 1400, "h": 20, "tof": 90},
+          {"at_ms": 1500, "h": 20, "tof": 90}
+        ]
+      },
+      "expect": {"result": "wait", "reason": "not_lifted"}
+    },
+    {
+      "id": "settle.tof_on_ground",
+      "title": "A downward distance at 30 cm or less is on the ground, whatever h says",
+      "rules": ["TG-SETTLE"],
+      "guard": "settle",
+      "input": {
+        "params": {
+          "samples": 5,
+          "tolerance_cm": 10,
+          "timeout_ms": 5000,
+          "fresh_ms": 500,
+          "min_gap_ms": 50,
+          "burst_gap_ms": 10,
+          "ground_height_cm": 10,
+          "ground_tof_cm": 30,
+          "tof_out_of_range_cm": 6553
+        },
+        "since_ms": 1000,
+        "now_ms": 1520,
+        "packets": [
+          {"at_ms": 1100, "h": 80, "tof": 90},
+          {"at_ms": 1200, "h": 80, "tof": 90},
+          {"at_ms": 1300, "h": 80, "tof": 30},
+          {"at_ms": 1400, "h": 80, "tof": 90},
+          {"at_ms": 1500, "h": 80, "tof": 90}
+        ]
+      },
+      "expect": {"result": "wait", "reason": "not_lifted"}
+    },
+    {
+      "id": "settle.h_drift",
+      "title": "Heights 11 cm apart are still moving",
+      "rules": ["TG-SETTLE"],
+      "guard": "settle",
+      "input": {
+        "params": {
+          "samples": 5,
+          "tolerance_cm": 10,
+          "timeout_ms": 5000,
+          "fresh_ms": 500,
+          "min_gap_ms": 50,
+          "burst_gap_ms": 10,
+          "ground_height_cm": 10,
+          "ground_tof_cm": 30,
+          "tof_out_of_range_cm": 6553
+        },
+        "since_ms": 1000,
+        "now_ms": 1520,
+        "packets": [
+          {"at_ms": 1100, "h": 80, "tof": 90},
+          {"at_ms": 1200, "h": 85, "tof": 90},
+          {"at_ms": 1300, "h": 91, "tof": 90},
+          {"at_ms": 1400, "h": 88, "tof": 90},
+          {"at_ms": 1500, "h": 86, "tof": 90}
+        ]
+      },
+      "expect": {"result": "wait", "reason": "h_drift"}
+    },
+    {
+      "id": "settle.tof_drift",
+      "title": "Distances 11 cm apart: drifting over an edge",
+      "rules": ["TG-SETTLE"],
+      "guard": "settle",
+      "input": {
+        "params": {
+          "samples": 5,
+          "tolerance_cm": 10,
+          "timeout_ms": 5000,
+          "fresh_ms": 500,
+          "min_gap_ms": 50,
+          "burst_gap_ms": 10,
+          "ground_height_cm": 10,
+          "ground_tof_cm": 30,
+          "tof_out_of_range_cm": 6553
+        },
+        "since_ms": 1000,
+        "now_ms": 1520,
+        "packets": [
+          {"at_ms": 1100, "h": 80, "tof": 90},
+          {"at_ms": 1200, "h": 80, "tof": 95},
+          {"at_ms": 1300, "h": 80, "tof": 101},
+          {"at_ms": 1400, "h": 80, "tof": 120},
+          {"at_ms": 1500, "h": 80, "tof": 130}
+        ]
+      },
+      "expect": {"result": "wait", "reason": "tof_drift"}
+    },
+    {
+      "id": "settle.tof_unusable",
+      "title": "One out-of-range distance: settled with no usable distance",
+      "rules": ["TG-SETTLE"],
+      "guard": "settle",
+      "input": {
+        "params": {
+          "samples": 5,
+          "tolerance_cm": 10,
+          "timeout_ms": 5000,
+          "fresh_ms": 500,
+          "min_gap_ms": 50,
+          "burst_gap_ms": 10,
+          "ground_height_cm": 10,
+          "ground_tof_cm": 30,
+          "tof_out_of_range_cm": 6553
+        },
+        "since_ms": 1000,
+        "now_ms": 1520,
+        "packets": [
+          {"at_ms": 1100, "h": 80, "tof": 90},
+          {"at_ms": 1200, "h": 80, "tof": 90},
+          {"at_ms": 1300, "h": 80, "tof": 6553},
+          {"at_ms": 1400, "h": 80, "tof": 90},
+          {"at_ms": 1500, "h": 80, "tof": 90}
+        ]
+      },
+      "expect": {"result": "settled", "h": 80, "tof": null}
+    },
+    {
+      "id": "settle.timeout",
+      "title": "No settled height 5 s after the reply lands",
+      "rules": ["TG-SETTLE"],
+      "guard": "settle",
+      "input": {
+        "params": {
+          "samples": 5,
+          "tolerance_cm": 10,
+          "timeout_ms": 5000,
+          "fresh_ms": 500,
+          "min_gap_ms": 50,
+          "burst_gap_ms": 10,
+          "ground_height_cm": 10,
+          "ground_tof_cm": 30,
+          "tof_out_of_range_cm": 6553
+        },
+        "since_ms": 1000,
+        "now_ms": 6000,
+        "packets": [
+          {"at_ms": 5600, "h": 80, "tof": 90},
+          {"at_ms": 5700, "h": 80, "tof": 90},
+          {"at_ms": 5800, "h": 80, "tof": 90},
+          {"at_ms": 5900, "h": 80, "tof": 90}
+        ]
+      },
+      "expect": {"result": "land", "reason": "unsettled"}
+    },
+    {
+      "id": "settle.just_before_timeout",
+      "title": "Still waiting 1 ms before the timeout",
+      "rules": ["TG-SETTLE"],
+      "guard": "settle",
+      "input": {
+        "params": {
+          "samples": 5,
+          "tolerance_cm": 10,
+          "timeout_ms": 5000,
+          "fresh_ms": 500,
+          "min_gap_ms": 50,
+          "burst_gap_ms": 10,
+          "ground_height_cm": 10,
+          "ground_tof_cm": 30,
+          "tof_out_of_range_cm": 6553
+        },
+        "since_ms": 1000,
+        "now_ms": 5999,
+        "packets": [
+          {"at_ms": 5600, "h": 80, "tof": 90},
+          {"at_ms": 5700, "h": 80, "tof": 90},
+          {"at_ms": 5800, "h": 80, "tof": 90},
+          {"at_ms": 5900, "h": 80, "tof": 90}
+        ]
+      },
+      "expect": {"result": "wait", "reason": "too_few"}
+    },
+    {
+      "id": "slot.up",
+      "title": "Settled at 70 cm, slot 100 cm: up 30",
+      "rules": ["TG-DESCENT"],
+      "guard": "slot_move",
+      "input": {"slot_cm": 100, "ceiling_cm": 160, "min_move_cm": 20, "max_move_cm": 500, "clearance_cm": 50, "h": 70, "tof": 75},
+      "expect": {"action": "move", "move": ["up", 30]}
+    },
+    {
+      "id": "slot.close_enough",
+      "title": "Within the 20 cm minimum move of the slot: no move",
+      "rules": ["TG-DESCENT"],
+      "guard": "slot_move",
+      "input": {"slot_cm": 100, "ceiling_cm": 160, "min_move_cm": 20, "max_move_cm": 500, "clearance_cm": 50, "h": 81, "tof": 85},
+      "expect": {"action": "none"}
+    },
+    {
+      "id": "slot.down_clear",
+      "title": "Down 50 with 120 cm below keeps 70 cm clear",
+      "rules": ["TG-DESCENT"],
+      "guard": "slot_move",
+      "input": {"slot_cm": 100, "ceiling_cm": 160, "min_move_cm": 20, "max_move_cm": 500, "clearance_cm": 50, "h": 150, "tof": 120},
+      "expect": {"action": "move", "move": ["down", 50]}
+    },
+    {
+      "id": "slot.down_at_clearance",
+      "title": "Down 50 with 100 cm below keeps exactly 50 cm: allowed",
+      "rules": ["TG-DESCENT"],
+      "guard": "slot_move",
+      "input": {"slot_cm": 100, "ceiling_cm": 160, "min_move_cm": 20, "max_move_cm": 500, "clearance_cm": 50, "h": 150, "tof": 100},
+      "expect": {"action": "move", "move": ["down", 50]}
+    },
+    {
+      "id": "slot.down_blocked",
+      "title": "Down 80 with 120 cm below would leave 40 cm: land (the desk-edge incident)",
+      "rules": ["TG-DESCENT"],
+      "guard": "slot_move",
+      "input": {"slot_cm": 100, "ceiling_cm": 160, "min_move_cm": 20, "max_move_cm": 500, "clearance_cm": 50, "h": 180, "tof": 120},
+      "expect": {"action": "land", "reason": "descent_clearance"}
+    },
+    {
+      "id": "slot.down_no_tof",
+      "title": "A descent without a usable distance lands",
+      "rules": ["TG-DESCENT"],
+      "guard": "slot_move",
+      "input": {"slot_cm": 100, "ceiling_cm": 160, "min_move_cm": 20, "max_move_cm": 500, "clearance_cm": 50, "h": 150, "tof": null},
+      "expect": {"action": "land", "reason": "descent_clearance"}
+    },
+    {
+      "id": "slot.up_above_ceiling",
+      "title": "A climb that would end above the ceiling lands",
+      "rules": ["TG-DESCENT", "R4"],
+      "guard": "slot_move",
+      "input": {"slot_cm": 200, "ceiling_cm": 160, "min_move_cm": 20, "max_move_cm": 500, "clearance_cm": 50, "h": 80, "tof": 85},
+      "expect": {"action": "land", "reason": "ceiling"}
+    },
+    {
+      "id": "refusal.slot_transient_retry",
+      "title": "A slot move refused with 'error No valid imu' is retried after a hover",
+      "rules": ["TG-REFUSAL"],
+      "guard": "refusal",
+      "input": {
+        "refusal_retries": 2,
+        "refusals_per_flight": 2,
+        "refusal_hold_ms": 2500,
+        "reply": "error No valid imu",
+        "step": "slot",
+        "retries_done": 0,
+        "flight_refusals_before": 0
+      },
+      "expect": {"action": "retry", "hold_ms": 2500, "flight_refusals": 1}
+    },
+    {
+      "id": "refusal.case_and_space",
+      "title": "Case and spacing do not matter",
+      "rules": ["TG-REFUSAL"],
+      "guard": "refusal",
+      "input": {
+        "refusal_retries": 2,
+        "refusals_per_flight": 2,
+        "refusal_hold_ms": 2500,
+        "reply": "  ERROR  not   joystick ",
+        "step": "slot",
+        "retries_done": 1,
+        "flight_refusals_before": 1
+      },
+      "expect": {"action": "retry", "hold_ms": 2500, "flight_refusals": 2}
+    },
+    {
+      "id": "refusal.other_error",
+      "title": "Any other refusal lands and is not counted",
+      "rules": ["TG-REFUSAL"],
+      "guard": "refusal",
+      "input": {
+        "refusal_retries": 2,
+        "refusals_per_flight": 2,
+        "refusal_hold_ms": 2500,
+        "reply": "error Motor stop",
+        "step": "slot",
+        "retries_done": 0,
+        "flight_refusals_before": 0
+      },
+      "expect": {"action": "land", "reason": "refused", "flight_refusals": 0}
+    },
+    {
+      "id": "refusal.lane_not_retried",
+      "title": "A lane move may have been partly flown, so it lands",
+      "rules": ["TG-REFUSAL"],
+      "guard": "refusal",
+      "input": {
+        "refusal_retries": 2,
+        "refusals_per_flight": 2,
+        "refusal_hold_ms": 2500,
+        "reply": "error No valid imu",
+        "step": "lane",
+        "retries_done": 0,
+        "flight_refusals_before": 0
+      },
+      "expect": {"action": "land", "reason": "not_retried", "flight_refusals": 1}
+    },
+    {
+      "id": "refusal.return_not_retried",
+      "title": "Any refusal during the return lands in place",
+      "rules": ["TG-REFUSAL", "TG-RETURN"],
+      "guard": "refusal",
+      "input": {
+        "refusal_retries": 2,
+        "refusals_per_flight": 2,
+        "refusal_hold_ms": 2500,
+        "reply": "error not joystick",
+        "step": "return",
+        "retries_done": 0,
+        "flight_refusals_before": 0
+      },
+      "expect": {"action": "land", "reason": "not_retried", "flight_refusals": 1}
+    },
+    {
+      "id": "refusal.retries_used",
+      "title": "The third refusal of one move lands",
+      "rules": ["TG-REFUSAL"],
+      "guard": "refusal",
+      "input": {
+        "refusal_retries": 2,
+        "refusals_per_flight": 6,
+        "refusal_hold_ms": 2500,
+        "reply": "error No valid imu",
+        "step": "slot",
+        "retries_done": 2,
+        "flight_refusals_before": 2
+      },
+      "expect": {"action": "land", "reason": "retries_used", "flight_refusals": 3}
+    },
+    {
+      "id": "cap.third_of_flight",
+      "title": "The third refusal of a flight lands, though this move has retries left",
+      "rules": ["TG-CAP"],
+      "guard": "refusal",
+      "input": {
+        "refusal_retries": 2,
+        "refusals_per_flight": 2,
+        "refusal_hold_ms": 2500,
+        "reply": "error No valid imu",
+        "step": "slot",
+        "retries_done": 0,
+        "flight_refusals_before": 2
+      },
+      "expect": {"action": "land", "reason": "flight_cap", "flight_refusals": 3}
+    },
+    {
+      "id": "cap.second_of_flight",
+      "title": "The second refusal of a flight is still retried",
+      "rules": ["TG-CAP"],
+      "guard": "refusal",
+      "input": {
+        "refusal_retries": 2,
+        "refusals_per_flight": 2,
+        "refusal_hold_ms": 2500,
+        "reply": "error No valid imu",
+        "step": "slot",
+        "retries_done": 0,
+        "flight_refusals_before": 1
+      },
+      "expect": {"action": "retry", "hold_ms": 2500, "flight_refusals": 2}
+    },
+    {
+      "id": "return.simple",
+      "title": "Back from (300, 400): x first, then y, then land",
+      "rules": ["TG-RETURN", "R12"],
+      "guard": "return_moves",
+      "input": {"home_x_cm": 0, "home_y_cm": 0, "min_move_cm": 20, "max_move_cm": 500, "x_cm": 300, "y_cm": 400},
+      "expect": [["left", 300], ["back", 400], ["land"]]
+    },
+    {
+      "id": "return.split_evenly",
+      "title": "510 cm splits into two even moves",
+      "rules": ["TG-RETURN"],
+      "guard": "return_moves",
+      "input": {"home_x_cm": 0, "home_y_cm": 0, "min_move_cm": 20, "max_move_cm": 500, "x_cm": -510, "y_cm": 0},
+      "expect": [["right", 255], ["right", 255], ["land"]]
+    },
+    {
+      "id": "return.long",
+      "title": "1200 cm in three moves of 400",
+      "rules": ["TG-RETURN"],
+      "guard": "return_moves",
+      "input": {"home_x_cm": 0, "home_y_cm": 0, "min_move_cm": 20, "max_move_cm": 500, "x_cm": 1200, "y_cm": -30},
+      "expect": [["left", 400], ["left", 400], ["left", 400], ["forward", 30], ["land"]]
+    },
+    {
+      "id": "return.short_axis",
+      "title": "10 cm is below the 20 cm minimum move: overshoot and come back",
+      "rules": ["TG-RETURN"],
+      "guard": "return_moves",
+      "input": {"home_x_cm": 0, "home_y_cm": 0, "min_move_cm": 20, "max_move_cm": 500, "x_cm": 10, "y_cm": 0},
+      "expect": [["left", 30], ["right", 20], ["land"]]
+    },
+    {
+      "id": "return.at_home",
+      "title": "At home: land only",
+      "rules": ["TG-RETURN"],
+      "guard": "return_moves",
+      "input": {"home_x_cm": 0, "home_y_cm": 0, "min_move_cm": 20, "max_move_cm": 500, "x_cm": 0, "y_cm": 0},
+      "expect": [["land"]]
+    },
+    {
+      "id": "return.zone_home",
+      "title": "Home is the drone's own takeoff point",
+      "rules": ["TG-RETURN"],
+      "guard": "return_moves",
+      "input": {"home_x_cm": 200, "home_y_cm": 0, "min_move_cm": 20, "max_move_cm": 500, "x_cm": 200, "y_cm": -501},
+      "expect": [["forward", 251], ["forward", 250], ["land"]]
+    },
+    {
+      "id": "keepalive.not_yet",
+      "title": "9.999 s after the last command: nothing",
+      "rules": ["TG-KEEPALIVE", "R7"],
+      "guard": "keepalive",
+      "input": {"interval_ms": 10000, "now_ms": 9999, "last_sent_ms": 0, "busy": false},
+      "expect": {"send": null}
+    },
+    {
+      "id": "keepalive.due",
+      "title": "10 s after the last command: rc 0 0 0 0",
+      "rules": ["TG-KEEPALIVE", "R7"],
+      "guard": "keepalive",
+      "input": {"interval_ms": 10000, "now_ms": 10000, "last_sent_ms": 0, "busy": false},
+      "expect": {"send": "rc 0 0 0 0"}
+    },
+    {
+      "id": "keepalive.busy",
+      "title": "A command waiting for its reply is not interrupted",
+      "rules": ["TG-KEEPALIVE"],
+      "guard": "keepalive",
+      "input": {"interval_ms": 10000, "now_ms": 15000, "last_sent_ms": 0, "busy": true},
+      "expect": {"send": null}
+    },
+    {
+      "id": "land.first_ok",
+      "title": "land answered ok once",
+      "rules": ["TG-LAND", "R1"],
+      "guard": "land",
+      "input": {"attempts": 3, "replies": ["ok"]},
+      "expect": {"sends": 1, "outcome": "ok"}
+    },
+    {
+      "id": "land.second_ok",
+      "title": "land refused, then ok",
+      "rules": ["TG-LAND"],
+      "guard": "land",
+      "input": {"attempts": 3, "replies": ["error", "ok"]},
+      "expect": {"sends": 2, "outcome": "ok"}
+    },
+    {
+      "id": "land.no_answer",
+      "title": "Three unanswered lands: no answer",
+      "rules": ["TG-LAND", "R1"],
+      "guard": "land",
+      "input": {"attempts": 3, "replies": [null, null, null]},
+      "expect": {"sends": 3, "outcome": "timeout"}
+    },
+    {
+      "id": "land.three_refused",
+      "title": "At most three lands are sent",
+      "rules": ["TG-LAND"],
+      "guard": "land",
+      "input": {"attempts": 3, "replies": ["error", "error", "error", "ok"]},
+      "expect": {"sends": 3, "outcome": "refused"}
+    }
+  ]
+}
