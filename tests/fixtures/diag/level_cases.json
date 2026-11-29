@@ -1,0 +1,140 @@
+{
+ "schema": "flightrisk-diag-level-cases/1",
+ "detail_cases": [
+  {
+   "name": "release default",
+   "build": "release",
+   "chosen": null,
+   "chosen_at": null,
+   "now": 0,
+   "expect": {
+    "detail": "normal",
+    "threshold": "i"
+   }
+  },
+  {
+   "name": "debug default",
+   "build": "debug",
+   "chosen": null,
+   "chosen_at": null,
+   "now": 0,
+   "expect": {
+    "detail": "detailed",
+    "threshold": "d"
+   }
+  },
+  {
+   "name": "release errors",
+   "build": "release",
+   "chosen": "errors",
+   "chosen_at": 0,
+   "now": 864000000,
+   "expect": {
+    "detail": "errors",
+    "threshold": "e"
+   }
+  },
+  {
+   "name": "release detailed fresh",
+   "build": "release",
+   "chosen": "detailed",
+   "chosen_at": 0,
+   "now": 86399999,
+   "expect": {
+    "detail": "detailed",
+    "threshold": "d"
+   }
+  },
+  {
+   "name": "release detailed reverts at 24 h",
+   "build": "release",
+   "chosen": "detailed",
+   "chosen_at": 0,
+   "now": 86400000,
+   "expect": {
+    "detail": "normal",
+    "threshold": "i"
+   }
+  },
+  {
+   "name": "debug detailed stays",
+   "build": "debug",
+   "chosen": "detailed",
+   "chosen_at": 0,
+   "now": 172800000,
+   "expect": {
+    "detail": "detailed",
+    "threshold": "d"
+   }
+  },
+  {
+   "name": "debug normal stays",
+   "build": "debug",
+   "chosen": "normal",
+   "chosen_at": 0,
+   "now": 172800000,
+   "expect": {
+    "detail": "normal",
+    "threshold": "i"
+   }
+  },
+  {
+   "name": "debug errors stays",
+   "build": "debug",
+   "chosen": "errors",
+   "chosen_at": 0,
+   "now": 172800000,
+   "expect": {
+    "detail": "errors",
+    "threshold": "e"
+   }
+  }
+ ],
+ "gate_cases": [
+  {
+   "threshold": "d",
+   "lvl": "d",
+   "on": true
+  },
+  {
+   "threshold": "d",
+   "lvl": "i",
+   "on": true
+  },
+  {
+   "threshold": "d",
+   "lvl": "e",
+   "on": true
+  },
+  {
+   "threshold": "i",
+   "lvl": "d",
+   "on": false
+  },
+  {
+   "threshold": "i",
+   "lvl": "i",
+   "on": true
+  },
+  {
+   "threshold": "i",
+   "lvl": "e",
+   "on": true
+  },
+  {
+   "threshold": "e",
+   "lvl": "d",
+   "on": false
+  },
+  {
+   "threshold": "e",
+   "lvl": "i",
+   "on": false
+  },
+  {
+   "threshold": "e",
+   "lvl": "e",
+   "on": true
+  }
+ ]
+}
