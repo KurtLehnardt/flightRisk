@@ -47,6 +47,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -57,6 +58,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -206,7 +208,7 @@ fun TargetPickerScreen(
                     onClick = {
                         launchPhotoPicker()
                     },
-                    modifier = Modifier.sizeIn(minHeight = 48.dp),
+                    modifier = Modifier.sizeIn(minHeight = 48.dp).testTag("target.pick"),
                 ) {
                     Icon(
                         imageVector = Icons.Default.Add,
@@ -236,7 +238,7 @@ fun TargetPickerScreen(
                                 Toast.makeText(context, "No camera app. Choose a photo instead.", Toast.LENGTH_LONG).show()
                             }
                         },
-                        modifier = Modifier.sizeIn(minHeight = 48.dp),
+                        modifier = Modifier.sizeIn(minHeight = 48.dp).testTag("target.takePhoto"),
                     ) {
                         Text("Take photo")
                     }
@@ -283,7 +285,8 @@ fun TargetPickerScreen(
                         },
                         modifier = Modifier
                             .fillMaxWidth()
-                            .sizeIn(minHeight = 48.dp),
+                            .sizeIn(minHeight = 48.dp)
+                            .testTag("target.replace"),
                     ) {
                         Text("Choose Different Photo")
                     }
@@ -301,7 +304,8 @@ fun TargetPickerScreen(
                         enabled = qualityReport?.isAcceptable == true,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .sizeIn(minHeight = 56.dp),
+                            .sizeIn(minHeight = 56.dp)
+                            .testTag("target.confirm"),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MatchGreen,
                             contentColor = Color.White,
@@ -321,6 +325,7 @@ fun TargetPickerScreen(
                             style = MaterialTheme.typography.bodySmall,
                             color = AlertRed,
                             textAlign = TextAlign.Center,
+                            modifier = Modifier.testTag("target.quality.rejectNote"),
                         )
                     }
                 }
@@ -442,10 +447,13 @@ private fun PhotoPreviewWithQuality(
                 text = "Quality: ${(qualityReport.overallScore * 100).toInt()}%",
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
-                modifier = Modifier.semantics {
-                    contentDescription =
-                        "Photo quality score: ${(qualityReport.overallScore * 100).toInt()} percent, grade ${qualityReport.grade}"
-                },
+                modifier = Modifier
+                    .testTag("target.quality.status")
+                    .semantics {
+                        contentDescription =
+                            "Photo quality score: ${(qualityReport.overallScore * 100).toInt()} percent, grade ${qualityReport.grade}"
+                        stateDescription = if (qualityReport.isAcceptable) "pass" else "reject"
+                    },
             )
         }
     }

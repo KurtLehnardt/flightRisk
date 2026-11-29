@@ -1,5 +1,7 @@
 package com.flightrisk.app
 
+import androidx.compose.ui.Modifier
+import com.flightrisk.app.ui.exposeTestTagsAsResourceIds
 import android.Manifest
 import android.content.pm.PackageManager
 import android.graphics.Bitmap
@@ -292,7 +294,7 @@ class MainActivity : ComponentActivity() {
             FlightRiskTheme {
                 val groundUi by groundConsoleViewModel.uiState.collectAsState()
                 // The demo banner sits above every screen and pushes it down, so it never covers LAND ALL.
-                DemoFrame(demo = groundUi.demo) {
+                DemoFrame(demo = groundUi.demo, modifier = Modifier.exposeTestTagsAsResourceIds()) {
                     if (!noticeAcknowledged) {
                         PrivacyNoticeScreen(
                             onAccept = {

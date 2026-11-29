@@ -1,5 +1,6 @@
 package com.flightrisk.app.ui.settings
 
+import com.flightrisk.app.ui.exposeTestTagsAsResourceIds
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
@@ -25,6 +26,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -130,6 +132,7 @@ fun ByoDetectorSection(
                         scope.launch(Dispatchers.IO) { store.turnOff() }
                     }
                 },
+                modifier = Modifier.testTag("settings.byo.enabled"),
             )
         }
         current?.let { imported ->
@@ -150,7 +153,12 @@ fun ByoDetectorSection(
         }
         message?.let {
             Spacer(modifier = Modifier.height(4.dp))
-            Text(text = it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
+            Text(
+                text = it,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.testTag("settings.byo.message"),
+            )
         }
         if (searchActive) {
             Spacer(modifier = Modifier.height(4.dp))
@@ -164,18 +172,23 @@ fun ByoDetectorSection(
 
     if (showGate) {
         AlertDialog(
+            modifier = Modifier.exposeTestTagsAsResourceIds().testTag("settings.byo.gate"),
             onDismissRequest = { showGate = false },
             title = { Text(ByoDetectorText.GATE_TITLE) },
             text = {
                 Column(modifier = Modifier.verticalScroll(rememberScrollState())) {
                     Text(ByoDetectorText.GATE_BODY, style = MaterialTheme.typography.bodyMedium)
-                    TextButton(onClick = { runCatching { uriHandler.openUri(ByoDetectorText.LICENSE_URL) } }) {
+                    TextButton(
+                        onClick = { runCatching { uriHandler.openUri(ByoDetectorText.LICENSE_URL) } },
+                        modifier = Modifier.testTag("settings.byo.licenceLink"),
+                    ) {
                         Text(ByoDetectorText.LICENSE_LINK_LABEL)
                     }
                     Row(
                         modifier = Modifier
                             .fillMaxWidth()
                             .sizeIn(minHeight = 48.dp)
+                            .testTag("settings.byo.attest")
                             .toggleable(value = attested, role = Role.Checkbox, onValueChange = { attested = it }),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
@@ -190,6 +203,7 @@ fun ByoDetectorSection(
             },
             confirmButton = {
                 TextButton(
+                    modifier = Modifier.testTag("settings.byo.chooseFile"),
                     enabled = attested,
                     onClick = {
                         showGate = false
@@ -199,7 +213,7 @@ fun ByoDetectorSection(
                 ) { Text(ByoDetectorText.CHOOSE_FILE) }
             },
             dismissButton = {
-                TextButton(onClick = { showGate = false }) { Text(ByoDetectorText.CANCEL) }
+                TextButton(onClick = { showGate = false }, modifier = Modifier.testTag("settings.byo.cancel")) { Text(ByoDetectorText.CANCEL) }
             },
         )
     }
