@@ -34,10 +34,12 @@ struct GroundSettingsSection: View {
                 .autocorrectionDisabled()
                 .keyboardType(.URL)
                 .accessibilityLabel("Ground station address")
+                .accessibilityIdentifier("ground.connection.address")
             Button("Save address") {
                 addressMessage = viewModel.saveAddress(addressInput)
                 if addressMessage == nil { addressInput = viewModel.savedAddress ?? "" }
             }
+                .accessibilityIdentifier("ground.connection.saveAddress")
             if let message = addressMessage {
                 Text(message).font(.footnote).foregroundStyle(FlightRiskTheme.alertOrange)
             }
@@ -46,15 +48,18 @@ struct GroundSettingsSection: View {
                 .textInputAutocapitalization(.never)
                 .autocorrectionDisabled()
                 .textContentType(.password)
+                .accessibilityIdentifier("ground.connection.key")
             Button("Save key") {
                 keyMessage = viewModel.saveKey(keyInput)
                 // Never echo the key back, whether or not it was saved.
                 keyInput = ""
             }
             .disabled(keyInput.isEmpty)
+            .accessibilityIdentifier("ground.connection.saveKey")
             Text(keyStateText)
                 .font(.footnote)
                 .foregroundStyle(.secondary)
+            .accessibilityIdentifier("ground.connection.keyState")
             if let message = keyMessage {
                 Text(message).font(.footnote).foregroundStyle(FlightRiskTheme.alertOrange)
             }
@@ -63,6 +68,7 @@ struct GroundSettingsSection: View {
                     viewModel.removeKey()
                     keyMessage = nil
                 }
+                    .accessibilityIdentifier("ground.connection.removeKey")
             }
 
             Toggle("Connect", isOn: Binding(
@@ -70,6 +76,7 @@ struct GroundSettingsSection: View {
                 set: { viewModel.setEnabled($0) }
             ))
             .disabled((!viewModel.isConfigured && !viewModel.isEnabled) || viewModel.isDemoActive)
+            .accessibilityIdentifier("ground.connection.enabled")
             if viewModel.isDemoActive {
                 Text(GroundUIText.demoBlocksLink)
                     .font(.footnote)
@@ -94,8 +101,10 @@ struct GroundSettingsSection: View {
                 }
             }
             .disabled(isTesting || !viewModel.isConfigured || viewModel.isDemoActive)
+            .accessibilityIdentifier("ground.connection.test")
             if let result = testResult {
                 Text(result).font(.footnote).foregroundStyle(.secondary)
+                    .accessibilityIdentifier("ground.connection.testResult")
             }
         } header: {
             Text("Ground station")
@@ -194,6 +203,7 @@ struct DemoSettingsSection: View {
             .accessibilityIdentifier("settings.demoMode")
             if viewModel.isDemoActive {
                 Button("Replay demo") { viewModel.restartDemo() }
+                    .accessibilityIdentifier("settings.demo.replay")
             }
         } header: {
             Text("Demo")

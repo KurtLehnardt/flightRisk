@@ -50,6 +50,7 @@ struct PhotoPreviewView: View {
                         .strokeBorder(borderColor, lineWidth: 2)
                 )
                 .accessibilityLabel("Selected target photo")
+                .accessibilityIdentifier("target.photo")
 
             if let report = qualityReport {
                 GradeBadgeView(grade: report.grade)
@@ -90,6 +91,7 @@ struct PhotoPreviewView: View {
             .accessibilityLabel(
                 "Photo quality score: \(pct) percent, grade \(report.grade)"
             )
+                .accessibilityIdentifier("target.quality.status")
     }
 }
 
@@ -110,6 +112,7 @@ struct GradeBadgeView: View {
             .background(FlightRiskTheme.gradeColor(grade))
             .clipShape(RoundedRectangle(cornerRadius: 8))
             .accessibilityLabel("Quality grade: \(grade)")
+            .accessibilityIdentifier("target.quality.grade")
     }
 }
 

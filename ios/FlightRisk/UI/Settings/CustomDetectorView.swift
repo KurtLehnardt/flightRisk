@@ -105,6 +105,7 @@ private struct CustomDetectorSectionContent: View {
             if let info = model.info {
                 Toggle("Use my detector", isOn: Binding(get: { model.isEnabled }, set: { model.setEnabled($0) }))
                     .accessibilityHint("Off uses the built-in detector")
+                    .accessibilityIdentifier("settings.customDetector.use")
                 LabeledContent("Model", value: info.layout.displayName)
                 LabeledContent("Size", value: CustomModelValidator.megabytes(info.bytes))
                 VStack(alignment: .leading, spacing: 2) {
@@ -116,7 +117,9 @@ private struct CustomDetectorSectionContent: View {
                 }
                 .accessibilityElement(children: .combine)
                 Button("Replace model") { showingImport = true }
+                    .accessibilityIdentifier("settings.customDetector.replace")
                 Button("Remove model", role: .destructive) { confirmingRemove = true }
+                    .accessibilityIdentifier("settings.customDetector.remove")
             } else {
                 Text("Built-in detector (YOLOX-S).")
                     .font(.footnote)
@@ -197,6 +200,7 @@ struct CustomDetectorImportView: View {
                 ToolbarItem(placement: .cancellationAction) {
                     Button("Cancel") { dismiss() }
                         .disabled(model.isImporting)
+                    .accessibilityIdentifier("customDetector.cancel")
                 }
             }
             .sheet(isPresented: $picking) {
@@ -278,6 +282,7 @@ struct ModelNoticesView: View {
             .toolbar {
                 ToolbarItem(placement: .confirmationAction) {
                     Button("Done") { dismiss() }
+                        .accessibilityIdentifier("settings.modelLicences.done")
                 }
             }
         }

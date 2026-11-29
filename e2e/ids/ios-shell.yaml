@@ -1,0 +1,333 @@
+# iOS shell identifiers (PR5): every accessibilityIdentifier under ios/FlightRisk/UI.
+# Android carries many of the same names; its flags are declared by android-shell.yaml.
+ids:
+  customDetector.attest:
+    ios: true
+    source: ios/FlightRisk/UI/Settings/CustomDetectorView.swift
+  customDetector.cancel:
+    ios: true
+    source: ios/FlightRisk/UI/Settings/CustomDetectorView.swift
+  customDetector.choose:
+    ios: true
+    source: ios/FlightRisk/UI/Settings/CustomDetectorView.swift
+  demo.banner:
+    ios: true
+    source: ios/FlightRisk/UI/Navigation/ContentView.swift
+  demo.exit:
+    ios: true
+    source: ios/FlightRisk/UI/Navigation/ContentView.swift
+  demo.openGround:
+    ios: true
+    source: ios/FlightRisk/UI/Navigation/ContentView.swift
+  demo.search:
+    ios: true
+    source: ios/FlightRisk/UI/Navigation/ContentView.swift
+  demo.target:
+    ios: true
+    source: ios/FlightRisk/UI/Navigation/ContentView.swift
+  ground.alerts.details:
+    ios: true
+    source: ios/FlightRisk/UI/Ground/GroundMatchAlertView.swift
+  ground.alerts.row.<index>:
+    ios: true
+    source: ios/FlightRisk/UI/Ground/GroundMatchAlertView.swift
+  ground.banner.dismiss:
+    ios: true
+    source: ios/FlightRisk/UI/Ground/GroundView.swift
+  ground.card.alert:
+    ios: true
+    source: ios/FlightRisk/UI/Ground/DroneStatusCardView.swift
+  ground.card.control:
+    ios: true
+    source: ios/FlightRisk/UI/Ground/DroneStatusCardView.swift
+  ground.card.dismissAlert:
+    ios: true
+    source: ios/FlightRisk/UI/Ground/DroneStatusCardView.swift
+  ground.card.land:
+    ios: true
+    source: ios/FlightRisk/UI/Ground/DroneStatusCardView.swift
+  ground.card.link:
+    ios: true
+    source: ios/FlightRisk/UI/Ground/DroneStatusCardView.swift
+  ground.card.resume:
+    ios: true
+    source: ios/FlightRisk/UI/Ground/DroneStatusCardView.swift
+  ground.ceiling.drone.<index>:
+    ios: true
+    source: ios/FlightRisk/UI/Ground/CeilingView.swift
+  ground.ceiling.loadError:
+    ios: true
+    source: ios/FlightRisk/UI/Ground/CeilingView.swift
+  ground.ceiling.locked:
+    ios: true
+    source: ios/FlightRisk/UI/Ground/CeilingView.swift
+  ground.connection.address:
+    ios: true
+    source: ios/FlightRisk/UI/Ground/GroundSettingsSection.swift
+  ground.connection.enabled:
+    ios: true
+    source: ios/FlightRisk/UI/Ground/GroundSettingsSection.swift
+  ground.connection.key:
+    ios: true
+    source: ios/FlightRisk/UI/Ground/GroundSettingsSection.swift
+  ground.connection.keyState:
+    ios: true
+    source: ios/FlightRisk/UI/Ground/GroundSettingsSection.swift
+  ground.connection.removeKey:
+    ios: true
+    source: ios/FlightRisk/UI/Ground/GroundSettingsSection.swift
+  ground.connection.saveAddress:
+    ios: true
+    source: ios/FlightRisk/UI/Ground/GroundSettingsSection.swift
+  ground.connection.saveKey:
+    ios: true
+    source: ios/FlightRisk/UI/Ground/GroundSettingsSection.swift
+  ground.connection.test:
+    ios: true
+    source: ios/FlightRisk/UI/Ground/GroundSettingsSection.swift
+  ground.connection.testResult:
+    ios: true
+    source: ios/FlightRisk/UI/Ground/GroundSettingsSection.swift
+  ground.landAll:
+    ios: true
+    source: ios/FlightRisk/UI/Ground/GroundTopBar.swift
+  ground.landAllAgain:
+    ios: true
+    source: ios/FlightRisk/UI/Ground/GroundTopBar.swift
+  ground.landAllDismiss:
+    ios: true
+    source: ios/FlightRisk/UI/Ground/GroundTopBar.swift
+  ground.landAllResult:
+    ios: true
+    source: ios/FlightRisk/UI/Ground/GroundTopBar.swift
+  ground.plan:
+    ios: true
+    source: ios/FlightRisk/UI/Ground/PlanGridView.swift
+  ground.plan.empty:
+    ios: true
+    source: ios/FlightRisk/UI/Ground/PlanGridView.swift
+  ground.plan.mayNotBeCovered:
+    ios: true
+    source: ios/FlightRisk/UI/Ground/PlanGridView.swift
+  ground.plan.notSearched:
+    ios: true
+    source: ios/FlightRisk/UI/Ground/PlanGridView.swift
+  ground.profiles:
+    ios: true
+    source: ios/FlightRisk/UI/Ground/DetectionProfilesView.swift
+  ground.profiles.blocked:
+    ios: true
+    source: ios/FlightRisk/UI/Ground/DetectionProfilesView.swift
+  ground.profiles.drone.<index>:
+    ios: true
+    source: ios/FlightRisk/UI/Ground/DetectionProfilesView.swift
+  ground.profiles.feedback:
+    ios: true
+    source: ios/FlightRisk/UI/Ground/DetectionProfilesView.swift
+  ground.profiles.feedbackDismiss:
+    ios: true
+    source: ios/FlightRisk/UI/Ground/DetectionProfilesView.swift
+  ground.profiles.fleet:
+    ios: true
+    source: ios/FlightRisk/UI/Ground/DetectionProfilesView.swift
+  ground.profiles.status.<index>:
+    ios: true
+    source: ios/FlightRisk/UI/Ground/DetectionProfilesView.swift
+  ground.readout:
+    ios: true
+    source: ios/FlightRisk/UI/Ground/GroundView.swift
+  ground.reasoning.cloud:
+    ios: true
+    source: ios/FlightRisk/UI/Ground/GroundReasoningView.swift
+  ground.retry:
+    ios: true
+    source: ios/FlightRisk/UI/Ground/GroundTopBar.swift
+  ground.staleBanner:
+    ios: true
+    source: ios/FlightRisk/UI/Ground/GroundView.swift
+  ground.toast.dismiss:
+    ios: true
+    source: ios/FlightRisk/UI/Ground/GroundView.swift
+  ground.video:
+    ios: true
+    source: ios/FlightRisk/UI/Ground/VideoTilesView.swift
+  ground.video.off:
+    ios: true
+    source: ios/FlightRisk/UI/Ground/VideoTilesView.swift
+  ground.video.tile.<id>:
+    ios: true
+    source: ios/FlightRisk/UI/Ground/VideoTilesView.swift
+  nav.ground:
+    ios: true
+    source: ios/FlightRisk/UI/Navigation/ContentView.swift
+  nav.search:
+    ios: true
+    source: ios/FlightRisk/UI/Navigation/ContentView.swift
+  nav.settings:
+    ios: true
+    source: ios/FlightRisk/UI/Navigation/ContentView.swift
+  nav.target:
+    ios: true
+    source: ios/FlightRisk/UI/Navigation/ContentView.swift
+  onboarding.call:
+    ios: true
+    source: ios/FlightRisk/UI/Onboarding/OnboardingView.swift
+  onboarding.continue:
+    ios: true
+    source: ios/FlightRisk/UI/Onboarding/OnboardingView.swift
+  onboarding.finish:
+    ios: true
+    source: ios/FlightRisk/UI/Onboarding/OnboardingView.swift
+  onboarding.missingChild:
+    ios: true
+    source: ios/FlightRisk/UI/Onboarding/OnboardingView.swift
+  onboarding.retryPhoto:
+    ios: true
+    source: ios/FlightRisk/UI/Onboarding/OnboardingView.swift
+  onboarding.tryDemo:
+    ios: true
+    source: ios/FlightRisk/UI/Onboarding/OnboardingView.swift
+  privacy.acknowledge:
+    ios: true
+    source: ios/FlightRisk/UI/Onboarding/OnboardingView.swift
+  privacy.policy:
+    ios: true
+    source: ios/FlightRisk/UI/Onboarding/OnboardingView.swift
+  progress.checkPhoto:
+    ios: true
+    source: ios/FlightRisk/UI/Target/TargetPickerView.swift
+  progress.modelDownload:
+    ios: true
+    source: ios/FlightRisk/UI/Settings/SettingsView.swift
+  search.alert.banner:
+    ios: true
+    source: ios/FlightRisk/UI/Search/MatchAlertBannerView.swift
+  search.alert.confirm:
+    ios: true
+    source: ios/FlightRisk/UI/Search/MatchAlertCardView.swift
+  search.alert.dismiss:
+    ios: true
+    source: ios/FlightRisk/UI/Search/MatchAlertCardView.swift
+  search.alert.navigate:
+    ios: true
+    source: ios/FlightRisk/UI/Search/MatchAlertCardView.swift
+  search.alert.notMine:
+    ios: true
+    source: ios/FlightRisk/UI/Search/MatchAlertCardView.swift
+  search.detectionUnavailable:
+    ios: true
+    source: ios/FlightRisk/UI/Search/SearchView.swift
+  search.modelsNotLoaded:
+    ios: true
+    source: ios/FlightRisk/UI/Search/SearchView.swift
+  search.noVideo:
+    ios: true
+    source: ios/FlightRisk/UI/Search/SearchView.swift
+  search.ownDetector:
+    ios: true
+    source: ios/FlightRisk/UI/Search/SearchView.swift
+  search.startStop:
+    ios: true
+    source: ios/FlightRisk/UI/Search/SearchView.swift
+  search.status:
+    ios: true
+    source: ios/FlightRisk/UI/Search/SearchView.swift
+  search.video:
+    ios: true
+    source: ios/FlightRisk/UI/Search/SearchView.swift
+  settings.advanced.disclosure:
+    ios: true
+    source: ios/FlightRisk/UI/Settings/SettingsView.swift
+  settings.customDetector.import:
+    ios: true
+    source: ios/FlightRisk/UI/Settings/CustomDetectorView.swift
+  settings.customDetector.remove:
+    ios: true
+    source: ios/FlightRisk/UI/Settings/CustomDetectorView.swift
+  settings.customDetector.replace:
+    ios: true
+    source: ios/FlightRisk/UI/Settings/CustomDetectorView.swift
+  settings.customDetector.use:
+    ios: true
+    source: ios/FlightRisk/UI/Settings/CustomDetectorView.swift
+  settings.demo.replay:
+    ios: true
+    source: ios/FlightRisk/UI/Ground/GroundSettingsSection.swift
+  settings.demoMode:
+    ios: true
+    source: ios/FlightRisk/UI/Ground/GroundSettingsSection.swift
+  settings.model.cancel:
+    ios: true
+    source: ios/FlightRisk/UI/Settings/SettingsView.swift
+  settings.model.delete:
+    ios: true
+    source: ios/FlightRisk/UI/Settings/SettingsView.swift
+  settings.model.download:
+    ios: true
+    source: ios/FlightRisk/UI/Settings/SettingsView.swift
+  settings.model.retry:
+    ios: true
+    source: ios/FlightRisk/UI/Settings/SettingsView.swift
+  settings.model.unload:
+    ios: true
+    source: ios/FlightRisk/UI/Settings/SettingsView.swift
+  settings.modelLicences:
+    ios: true
+    source: ios/FlightRisk/UI/Settings/SettingsView.swift
+  settings.modelLicences.done:
+    ios: true
+    source: ios/FlightRisk/UI/Settings/CustomDetectorView.swift
+  settings.preset.<id>:
+    ios: true
+    source: ios/FlightRisk/UI/Settings/SettingsView.swift
+  settings.privacyPolicy:
+    ios: true
+    source: ios/FlightRisk/UI/Settings/SettingsView.swift
+  settings.reasoning.apiKey:
+    ios: true
+    source: ios/FlightRisk/UI/Settings/SettingsView.swift
+  settings.reasoning.cloudToggle:
+    ios: true
+    source: ios/FlightRisk/UI/Settings/SettingsView.swift
+  settings.reasoning.provider:
+    ios: true
+    source: ios/FlightRisk/UI/Settings/SettingsView.swift
+  settings.reasoning.removeKey:
+    ios: true
+    source: ios/FlightRisk/UI/Settings/SettingsView.swift
+  settings.reasoning.saveKey:
+    ios: true
+    source: ios/FlightRisk/UI/Settings/SettingsView.swift
+  settings.signal.<id>:
+    ios: true
+    source: ios/FlightRisk/UI/Settings/SettingsView.swift
+  settings.signal.weight.<id>:
+    ios: true
+    source: ios/FlightRisk/UI/Settings/SettingsView.swift
+  settings.signals.disclosure:
+    ios: true
+    source: ios/FlightRisk/UI/Settings/SettingsView.swift
+  settings.threshold.<id>:
+    ios: true
+    source: ios/FlightRisk/UI/Settings/SettingsView.swift
+  target.camera:
+    ios: true
+    source: ios/FlightRisk/UI/Target/TargetPickerView.swift
+  target.empty:
+    ios: true
+    source: ios/FlightRisk/UI/Target/TargetPickerView.swift
+  target.photo:
+    ios: true
+    source: ios/FlightRisk/UI/Target/PhotoPreviewView.swift
+  target.pick:
+    ios: true
+    source: ios/FlightRisk/UI/Target/TargetPickerView.swift
+  target.quality.grade:
+    ios: true
+    source: ios/FlightRisk/UI/Target/PhotoPreviewView.swift
+  target.quality.status:
+    ios: true
+    source: ios/FlightRisk/UI/Target/PhotoPreviewView.swift
+  target.use:
+    ios: true
+    source: ios/FlightRisk/UI/Target/TargetPickerView.swift

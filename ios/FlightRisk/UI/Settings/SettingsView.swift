@@ -132,6 +132,7 @@ struct SettingsView: View {
                     Text(pickerLabel(for: provider)).tag(provider)
                 }
             }
+                .accessibilityIdentifier("settings.reasoning.provider")
 
             if reasoningStatus.isCloudActive {
                 CloudActiveIndicator()
@@ -156,6 +157,7 @@ struct SettingsView: View {
 
             Toggle("Allow cloud reasoning", isOn: cloudOptInBinding)
                 .accessibilityHint("Asks before any image is sent to Anthropic")
+                .accessibilityIdentifier("settings.reasoning.cloudToggle")
 
             if let reason = reasoningStatus.unavailable[.cloudClaude] {
                 Text("Cloud unavailable: \(reason)")
@@ -172,6 +174,7 @@ struct SettingsView: View {
                 Button("Remove key", role: .destructive) {
                     removeApiKey()
                 }
+                    .accessibilityIdentifier("settings.reasoning.removeKey")
             }
 
             if reasoningProvider == .localGemma {
@@ -187,6 +190,7 @@ struct SettingsView: View {
                         Task { try? await modelManager?.download() }
                     }
                     .accessibilityHint("Downloads the Gemma AI model for on-device reasoning")
+                    .accessibilityIdentifier("settings.model.download")
                     Text("Wi-Fi recommended.")
                         .font(.caption2)
                         .foregroundStyle(.secondary)
@@ -197,11 +201,13 @@ struct SettingsView: View {
                             .font(.footnote)
                     }
                     .accessibilityLabel("Downloading model, \(Int(progress * 100)) percent complete")
+                    .accessibilityIdentifier("progress.modelDownload")
                     Button("Cancel", role: .destructive) {
                         Task { await modelManager?.cancelDownload() }
                     }
                     .font(.footnote)
                     .accessibilityLabel("Cancel model download")
+                    .accessibilityIdentifier("settings.model.cancel")
 
                 case .downloaded:
                     HStack(spacing: 8) {
@@ -215,6 +221,7 @@ struct SettingsView: View {
                     }
                     .font(.footnote)
                     .accessibilityLabel("Delete downloaded AI model")
+                    .accessibilityIdentifier("settings.model.delete")
 
                 case .loading:
                     HStack(spacing: 8) {
@@ -236,11 +243,13 @@ struct SettingsView: View {
                     }
                     .font(.footnote)
                     .accessibilityLabel("Unload AI model from memory")
+                    .accessibilityIdentifier("settings.model.unload")
                     Button("Delete model", role: .destructive) {
                         showDeleteConfirmation = true
                     }
                     .font(.footnote)
                     .accessibilityLabel("Delete AI model from device")
+                    .accessibilityIdentifier("settings.model.delete")
 
                 case .error(let message):
                     HStack(spacing: 8) {
@@ -254,6 +263,7 @@ struct SettingsView: View {
                     }
                     .font(.footnote)
                     .accessibilityLabel("Retry model download")
+                    .accessibilityIdentifier("settings.model.retry")
                 }
             } else if reasoningProvider == .off {
                 Text("Matches use appearance only.")
@@ -282,6 +292,7 @@ struct SettingsView: View {
             .textContentType(.password)
             .autocorrectionDisabled()
             .textInputAutocapitalization(.never)
+            .accessibilityIdentifier("settings.reasoning.apiKey")
 
         Button {
             saveApiKey()
@@ -296,6 +307,7 @@ struct SettingsView: View {
             }
         }
         .disabled(ReasoningSettings.normalizedKey(apiKeyInput) == nil)
+        .accessibilityIdentifier("settings.reasoning.saveKey")
 
         HStack(spacing: 8) {
             Circle()
@@ -428,6 +440,7 @@ struct SettingsView: View {
             } label: {
                 Text("Matching signals")
                     .font(.headline)
+                .accessibilityIdentifier("settings.signals.disclosure")
             }
         }
     }
@@ -480,6 +493,7 @@ struct SettingsView: View {
             } label: {
                 Text("Advanced")
                     .font(.headline)
+                .accessibilityIdentifier("settings.advanced.disclosure")
             }
         }
     }
@@ -495,6 +509,7 @@ struct SettingsView: View {
             }
             // The only link to the policy once onboarding is over.
             Link("Privacy Policy", destination: PrivacyNotice.policyURL)
+                .accessibilityIdentifier("settings.privacyPolicy")
             // The licences of the on-device models, in full (model-notices.md).
             Button("Licences") { showingModelNotices = true }
                 .accessibilityIdentifier("settings.modelLicences")
@@ -659,6 +674,7 @@ private struct SensitivityPillButton: View {
         .accessibilityLabel("\(preset.rawValue) preset")
         .accessibilityHint(preset.description)
         .accessibilityAddTraits(isActive ? .isSelected : [])
+        .accessibilityIdentifier("settings.preset.\(preset.id)")
     }
 }
 
@@ -695,6 +711,7 @@ private struct ThresholdSliderRow: View {
                 }
             }
             .tint(FlightRiskTheme.detectionBlue)
+                    .accessibilityIdentifier("settings.threshold.\(label)")
         }
         .onAppear {
             sliderValue = value
@@ -777,6 +794,7 @@ private struct SignalConfigRow: View {
                 .toggleStyle(.switch)
                 .tint(FlightRiskTheme.matchGreen)
                 .disabled(status == .notInstalled)
+                .accessibilityIdentifier("settings.signal.\(signalName)")
                 .onChange(of: localEnabled) { _, newValue in
                     onEnabledChanged(newValue)
                 }
@@ -799,6 +817,7 @@ private struct SignalConfigRow: View {
                         }
                     }
                     .tint(FlightRiskTheme.detectionBlue)
+                            .accessibilityIdentifier("settings.signal.weight.\(signalName)")
 
                     Text(String(format: "%.2f", localWeight))
                         .font(.caption.monospacedDigit().bold())

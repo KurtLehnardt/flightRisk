@@ -82,6 +82,7 @@ struct SearchView: View {
                         .padding(.vertical, 3)
                         .background(Color.black.opacity(0.7), in: Capsule())
                         .accessibilityLabel("Using your own detector")
+                        .accessibilityIdentifier("search.ownDetector")
                         .allowsHitTesting(false)
                 }
                 ReasoningStatusBanner()
@@ -126,6 +127,7 @@ struct SearchView: View {
                     .resizable()
                     .aspectRatio(contentMode: .fill)
                     .accessibilityLabel("Drone video")
+                    .accessibilityIdentifier("search.video")
             } else {
                 Color(white: 0.07)
                     .overlay {
@@ -134,6 +136,7 @@ struct SearchView: View {
                             .foregroundStyle(.gray)
                     }
                     .accessibilityLabel(viewModel.hasDrone ? "Waiting for drone video" : "No drone connected")
+                    .accessibilityIdentifier("search.noVideo")
             }
         }
     }
@@ -179,6 +182,7 @@ struct SearchView: View {
                     .fill(Color.black.opacity(0.8))
             )
             .accessibilityLabel("AI models not loaded")
+            .accessibilityIdentifier("search.modelsNotLoaded")
     }
 
     // MARK: - Bottom Section (Layers 8-9)
@@ -318,5 +322,6 @@ struct DetectionUnavailableBanner: View {
         )
         .accessibilityElement(children: .combine)
         .accessibilityLabel("Warning: person detection unavailable. \(reason)")
+        .accessibilityIdentifier("search.detectionUnavailable")
     }
 }

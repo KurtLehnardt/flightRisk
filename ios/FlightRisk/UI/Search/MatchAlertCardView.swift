@@ -80,6 +80,7 @@ struct MatchAlertCardView: View {
                         .frame(width: 44, height: 44)
                 }
                 .accessibilityLabel("Dismiss alert")
+                .accessibilityIdentifier("search.alert.dismiss")
             }
 
             // Action buttons
@@ -98,6 +99,7 @@ struct MatchAlertCardView: View {
                     .tint(FlightRiskTheme.detectionBlue)
                     .frame(minHeight: 44)
                     .accessibilityLabel("Navigate to match location in Maps")
+                    .accessibilityIdentifier("search.alert.navigate")
                 }
 
                 // CONFIRM button
@@ -110,6 +112,7 @@ struct MatchAlertCardView: View {
                 .buttonStyle(.borderedProminent)
                 .tint(FlightRiskTheme.matchGreen)
                 .accessibilityLabel("Confirm match")
+                .accessibilityIdentifier("search.alert.confirm")
 
                 // NOT MY CHILD button
                 Button(action: onNotMyChild) {
@@ -121,6 +124,7 @@ struct MatchAlertCardView: View {
                 .buttonStyle(.borderedProminent)
                 .tint(FlightRiskTheme.alertOrange)
                 .accessibilityLabel("Not my child, suppress this track")
+                .accessibilityIdentifier("search.alert.notMine")
             }
         }
         .padding(16)

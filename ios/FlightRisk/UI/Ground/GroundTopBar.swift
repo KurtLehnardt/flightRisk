@@ -88,6 +88,8 @@ struct GroundTopBar: View {
         }
         .buttonStyle(.plain)
         .accessibilityLabel(demo ? GroundUIText.landAllButtonDemo : GroundUIText.landAllLabel)
+        // The value, not the visible text, tells a test whether this is the demo's LAND ALL.
+        .accessibilityValue(demo ? "demo" : "live")
         .accessibilityHint(demo ? GroundUIText.landAllHintDemo : GroundUIText.landAllHint)
         .accessibilityIdentifier("ground.landAll")
     }
@@ -118,6 +120,7 @@ struct GroundTopBar: View {
         case .reconnecting, .connecting:
             Button("Retry now") { viewModel.retryConnection() }
                 .buttonStyle(.bordered)
+            .accessibilityIdentifier("ground.retry")
         default:
             EmptyView()
         }
@@ -229,9 +232,11 @@ private struct LandAllFeedbackActions: View {
                 Task { await viewModel.landAll() }
             }
             .buttonStyle(.bordered)
+                .accessibilityIdentifier("ground.landAllAgain")
             if feedback.isFailure || feedback.phase == .partial {
                 Button("Dismiss") { viewModel.dismissLandAllFeedback() }
                     .buttonStyle(.borderless)
+                .accessibilityIdentifier("ground.landAllDismiss")
             }
         }
     }

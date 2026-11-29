@@ -24,6 +24,7 @@ struct DroneStatusCardView: View {
                         .fixedSize(horizontal: false, vertical: true)
                     Spacer(minLength: 4)
                     Button("Dismiss", action: onDismissAlert).font(.footnote)
+                        .accessibilityIdentifier("ground.card.dismissAlert")
                 }
                 .foregroundStyle(FlightRiskTheme.alertOrange)
                 .accessibilityIdentifier("ground.card.alert")
@@ -36,12 +37,14 @@ struct DroneStatusCardView: View {
                 .buttonStyle(.borderedProminent)
                 .tint(FlightRiskTheme.detectionBlue)
                 .accessibilityLabel("Land \(model.displayId)")
+                .accessibilityIdentifier("ground.card.land")
                 if model.canResume {
                     Button(action: onResume) {
                         Label("Resume search", systemImage: "play")
                     }
                     .buttonStyle(.bordered)
                     .accessibilityLabel("Resume the search of \(model.displayId)")
+                    .accessibilityIdentifier("ground.card.resume")
                 }
             }
             if let f = model.landFeedback, let text = model.landFeedbackText { feedbackLine(f, text) }

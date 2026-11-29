@@ -93,6 +93,7 @@ struct GroundView: View {
                 Text(toast.text).font(.footnote).fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 4)
                 Button("Dismiss") { viewModel.dismissToast(toast.id) }.font(.footnote)
+                    .accessibilityIdentifier("ground.toast.dismiss")
             }
             .foregroundStyle(toast.isError ? FlightRiskTheme.alertOrange : .primary)
             .padding(8)
@@ -109,6 +110,7 @@ struct GroundView: View {
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 4)
                 Button("Dismiss") { viewModel.dismissBanner(banner.id) }.font(.footnote)
+                    .accessibilityIdentifier("ground.banner.dismiss")
             }
             .foregroundStyle(banner.isFailure ? FlightRiskTheme.alertOrange : .primary)
             .padding(8)

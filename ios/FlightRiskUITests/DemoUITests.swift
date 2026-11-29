@@ -51,7 +51,7 @@ final class DemoUITests: XCTestCase {
         let landAll = app.buttons["ground.landAll"]
         XCTAssertTrue(landAll.waitForExistence(timeout: 10))
         XCTAssertTrue(landAll.isHittable, "LAND ALL is covered")
-        XCTAssertEqual(landAll.label, "LAND ALL (demo)")
+        XCTAssertEqual(landAll.value as? String, "demo", "this LAND ALL is the demo's")
         let exit = app.buttons["demo.exit"]
         XCTAssertTrue(exit.isHittable)
         XCTAssertFalse(landAll.frame.intersects(exit.frame), "the banner overlaps LAND ALL")
@@ -73,9 +73,9 @@ final class DemoUITests: XCTestCase {
         shot(app, "ground-demo-after-land-all-\(label)")
 
         // The Target tab offers no photo picker and no camera while the demo runs.
-        let target = app.tabBars.buttons["Target"]
-        if target.exists { target.tap() } else { app.buttons["Target"].firstMatch.tap() }
-        XCTAssertTrue(app.staticTexts["Target (demo)"].waitForExistence(timeout: 5))
+        let target = app.tabBars.buttons["nav.target"]
+        if target.exists { target.tap() } else { app.buttons["nav.target"].firstMatch.tap() }
+        XCTAssertTrue(app.otherElements["demo.target"].waitForExistence(timeout: 5))
         XCTAssertFalse(app.buttons["Select photo"].exists)
         XCTAssertFalse(app.buttons["Take photo"].exists)
         XCTAssertTrue(banner.exists)
@@ -101,7 +101,7 @@ final class DemoUITests: XCTestCase {
         let tryDemo = app.buttons["onboarding.tryDemo"]
         XCTAssertTrue(tryDemo.exists)
         XCTAssertTrue(tryDemo.isHittable)
-        app.buttons["Continue to FlightRisk"].tap()
+        app.buttons["onboarding.continue"].tap()
         XCTAssertTrue(tryDemo.waitForExistence(timeout: 5))
         XCTAssertTrue(tryDemo.isHittable)
     }

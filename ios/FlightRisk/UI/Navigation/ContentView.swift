@@ -30,11 +30,13 @@ struct ContentView: View {
                 searchTab
                     .tabItem {
                         Label("Search", systemImage: "magnifyingglass")
+                            .accessibilityIdentifier("nav.search")
                     }
                     .tag(0)
                 targetTab
                     .tabItem {
                         Label("Target", systemImage: "person.crop.circle")
+                            .accessibilityIdentifier("nav.target")
                     }
                     .tag(1)
                 SettingsView(
@@ -60,11 +62,13 @@ struct ContentView: View {
                 )
                     .tabItem {
                         Label("Settings", systemImage: "gearshape")
+                            .accessibilityIdentifier("nav.settings")
                     }
                     .tag(2)
                 GroundView(viewModel: groundViewModel)
                     .tabItem {
                         Label("Ground", systemImage: "antenna.radiowaves.left.and.right")
+                            .accessibilityIdentifier("nav.ground")
                     }
                     .tag(3)
             }
@@ -259,6 +263,7 @@ struct DemoTabPlaceholder: View {
                 Button("Open Ground", action: onOpenGround)
                     .buttonStyle(.borderedProminent)
                     .frame(minHeight: 44)
+                .accessibilityIdentifier("demo.openGround")
             }
             .padding(24)
             .frame(maxWidth: .infinity)

@@ -25,6 +25,7 @@ struct MatchAlertBannerView: View {
             .background(backgroundColor)
             .accessibilityAddTraits(.isHeader)
             .accessibilityLabel(bannerText)
+            .accessibilityIdentifier("search.alert.banner")
     }
 
     // MARK: - Computed Properties

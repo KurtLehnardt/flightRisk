@@ -133,6 +133,7 @@ struct OnboardingView: View {
                             .fontWeight(.bold)
                         Link("Read the full privacy policy", destination: PrivacyNotice.policyURL)
                             .font(.subheadline)
+                        .accessibilityIdentifier("privacy.policy")
                     }
                 }
                 .padding(20)
@@ -152,6 +153,7 @@ struct OnboardingView: View {
                 }
                 .buttonStyle(.borderedProminent)
                 .accessibilityLabel("I understand the privacy notice")
+                .accessibilityIdentifier("privacy.acknowledge")
             }
             .padding(24)
         }
@@ -189,6 +191,7 @@ struct OnboardingView: View {
                     .clipShape(Circle())
             }
             .accessibilityLabel("Call 911 emergency services")
+            .accessibilityIdentifier("onboarding.call")
 
             Spacer().frame(height: 48)
 
@@ -200,6 +203,7 @@ struct OnboardingView: View {
                     .frame(maxWidth: .infinity, minHeight: 56)
             }
             .buttonStyle(.bordered)
+                .accessibilityIdentifier("onboarding.continue")
 
             Spacer()
         }
@@ -238,6 +242,7 @@ struct OnboardingView: View {
                     .clipShape(RoundedRectangle(cornerRadius: 16))
             }
             .accessibilityLabel("My child is missing, begin setup")
+            .accessibilityIdentifier("onboarding.missingChild")
 
             Spacer().frame(height: 0)
                 .frame(maxHeight: .infinity)
@@ -314,6 +319,7 @@ struct OnboardingView: View {
         }
         .buttonStyle(.borderedProminent)
         .accessibilityLabel("Finish setup")
+        .accessibilityIdentifier("onboarding.finish")
     }
 
     // MARK: Quality Check - Rejected
@@ -366,6 +372,7 @@ struct OnboardingView: View {
         }
         .buttonStyle(.borderedProminent)
         .accessibilityLabel("Go back and try another photo")
+        .accessibilityIdentifier("onboarding.retryPhoto")
     }
 }
 

@@ -72,6 +72,7 @@ struct TargetPickerView: View {
                     .frame(minHeight: 44)
             }
             .buttonStyle(.borderedProminent)
+                .accessibilityIdentifier("target.pick")
             .onChange(of: selectedItem) { _, newItem in
                 Task { await loadImage(from: newItem) }
             }
@@ -83,6 +84,7 @@ struct TargetPickerView: View {
                     .frame(minHeight: 44)
             }
             .buttonStyle(.bordered)
+                .accessibilityIdentifier("target.camera")
             .sheet(isPresented: $showCamera) {
                 CameraCaptureView { cgImage in
                     processImage(cgImage)
@@ -97,6 +99,7 @@ struct TargetPickerView: View {
     private var photoContent: some View {
         if isAnalyzing {
             ProgressView("Checking photo")
+                .accessibilityIdentifier("progress.checkPhoto")
                 .padding(.top, 32)
         } else if let image = selectedImage {
             PhotoPreviewView(
@@ -130,6 +133,7 @@ struct TargetPickerView: View {
                 }
             )
             .accessibilityLabel("No photo selected")
+            .accessibilityIdentifier("target.empty")
     }
 
     // MARK: - Use This Photo Button
@@ -156,6 +160,7 @@ struct TargetPickerView: View {
                 .clipShape(RoundedRectangle(cornerRadius: 12))
         }
         .disabled(!acceptable)
+        .accessibilityIdentifier("target.use")
         .accessibilityLabel(
             acceptable
                 ? "Use this photo"

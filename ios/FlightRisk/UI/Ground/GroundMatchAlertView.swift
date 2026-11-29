@@ -210,5 +210,6 @@ private struct GroundAlertVerdictDetail: View {
             .foregroundStyle(MissionPalette.color(MissionPalette.text))
         }
         .font(.footnote)
+            .accessibilityIdentifier("ground.alerts.details")
     }
 }
