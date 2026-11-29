@@ -17,6 +17,12 @@ struct FlightRiskApp: App {
     @State private var targetNotice: String?
 
     init() {
+        #if DEBUG
+        // End-to-end test hooks. Debug builds only; a Release build has none of this code.
+        let hooks = E2ELaunchHooks.current
+        hooks.applyOnboarding()
+        hooks.applyGround()
+        #endif
         let config = FlightRiskConfig.shared
 
         // Create vision components with config thresholds. Matching is by appearance only:
@@ -98,6 +104,14 @@ struct FlightRiskApp: App {
         await MainActor.run {
             viewModel.observe(pipeline: pipeline)
         }
+
+        #if DEBUG
+        // End-to-end hook: a synthetic target image, set the same way the picker does.
+        if let image = E2ELaunchHooks.current.loadTargetFixture() {
+            await MainActor.run { viewModel.targetPhoto = image }
+            await pipeline.setTargetPhoto(image)
+        }
+        #endif
 
         // Set initial backend status on the view model
         viewModel.updateBackendStatus(from: llmSelector)
