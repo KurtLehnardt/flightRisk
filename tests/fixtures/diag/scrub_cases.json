@@ -1,0 +1,1640 @@
+{
+ "schema": "flightrisk-diag-scrub-cases/1",
+ "doc": "text_cases: layer 3 and the string cap on one string. key_cases: layer 2 key matching. field_cases: all layers and location precision on one event's fields; an input value {\"$bytes_hex\": h} stands for a byte array and {\"$number\": \"NaN\"} for NaN. record_cases: the whole record, including the record cap; bytes is the canonical size of the result.",
+ "text_cases": [
+  {
+   "name": "plain text is kept",
+   "input": "takeoff refused: battery low",
+   "expect": "takeoff refused: battery low",
+   "must_not_contain": []
+  },
+  {
+   "name": "bearer header",
+   "input": "GET /x Authorization: Bearer TESTONLYbearer123",
+   "expect": "GET /x Authorization: [redacted:authorization]",
+   "must_not_contain": [
+    "TESTONLYbearer123"
+   ]
+  },
+  {
+   "name": "bearer without header",
+   "input": "sent bearer TESTONLYbearer456 to edge",
+   "expect": "sent bearer [redacted:bearer] to edge",
+   "must_not_contain": [
+    "TESTONLYbearer456"
+   ]
+  },
+  {
+   "name": "basic credentials",
+   "input": "Basic dGVzdG9ubHk6VEVTVE9OTFk=",
+   "expect": "Basic [redacted:bearer]",
+   "must_not_contain": [
+    "dGVzdG9ubHk6VEVTVE9OTFk="
+   ]
+  },
+  {
+   "name": "url user info",
+   "input": "rtsp://admin:TESTONLYpw@192.168.10.1/live",
+   "expect": "rtsp://[redacted:url_userinfo]@192.168.10.1/live",
+   "must_not_contain": [
+    "admin:TESTONLYpw"
+   ]
+  },
+  {
+   "name": "websocket url user info",
+   "input": "ws://user:TESTONLYpass@127.0.0.1:8765/ws",
+   "expect": "ws://[redacted:url_userinfo]@127.0.0.1:8765/ws",
+   "must_not_contain": [
+    "TESTONLYpass"
+   ]
+  },
+  {
+   "name": "sentry dsn",
+   "input": "dsn https://TESTONLYkey0123@o1.ingest.sentry.io/42",
+   "expect": "dsn https://[redacted:url_userinfo]@o1.ingest.sentry.io/42",
+   "must_not_contain": [
+    "TESTONLYkey0123"
+   ]
+  },
+  {
+   "name": "sentry auth header",
+   "input": "X-Sentry-Auth: Sentry sentry_version=7, sentry_key=TESTONLYabc, sentry_client=x",
+   "expect": "X-Sentry-Auth: [redacted:key_value] sentry_version=7, sentry_key=[redacted:sentry_key], sentry_client=x",
+   "must_not_contain": [
+    "TESTONLYabc"
+   ]
+  },
+  {
+   "name": "grafana token",
+   "input": "loki auth glc_TESTONLY0123456789",
+   "expect": "loki auth [redacted:grafana_token]",
+   "must_not_contain": [
+    "glc_TESTONLY0123456789"
+   ]
+  },
+  {
+   "name": "grafana service account token",
+   "input": "token glsa_TESTONLY_0123",
+   "expect": "token [redacted:grafana_token]",
+   "must_not_contain": [
+    "glsa_TESTONLY_0123"
+   ]
+  },
+  {
+   "name": "anthropic key",
+   "input": "key sk-ant-TESTONLY01 used",
+   "expect": "key [redacted:anthropic_key] used",
+   "must_not_contain": [
+    "sk-ant-TESTONLY01"
+   ]
+  },
+  {
+   "name": "openai style key",
+   "input": "sk-TESTONLYTESTONLY0123 failed",
+   "expect": "[redacted:openai_key] failed",
+   "must_not_contain": [
+    "sk-TESTONLYTESTONLY0123"
+   ]
+  },
+  {
+   "name": "aws documented example key",
+   "input": "AKIAIOSFODNN7EXAMPLE in config",
+   "expect": "[redacted:aws_key] in config",
+   "must_not_contain": [
+    "AKIAIOSFODNN7EXAMPLE"
+   ]
+  },
+  {
+   "name": "jwt",
+   "input": "session eyJhbGciOiJub25lIn0.eyJ0ZXN0IjoiVEVTVE9OTFkifQ.TESTONLYsignature",
+   "expect": "session [redacted:jwt]",
+   "must_not_contain": [
+    "eyJhbGciOiJub25lIn0.eyJ0ZXN0IjoiVEVTVE9OTFkifQ.TESTONLYsignature"
+   ]
+  },
+  {
+   "name": "key value token",
+   "input": "edge_token=TESTONLYedge1 next=1",
+   "expect": "edge_token=[redacted:key_value] next=1",
+   "must_not_contain": [
+    "TESTONLYedge1"
+   ]
+  },
+  {
+   "name": "key value json password",
+   "input": "{\"password\": \"TESTONLY hunter2\", \"n\": 1}",
+   "expect": "{\"password\": [redacted:key_value], \"n\": 1}",
+   "must_not_contain": [
+    "TESTONLY hunter2"
+   ]
+  },
+  {
+   "name": "key value camel case api key",
+   "input": "apiKey: TESTONLYapikey",
+   "expect": "apiKey: [redacted:key_value]",
+   "must_not_contain": [
+    "TESTONLYapikey"
+   ]
+  },
+  {
+   "name": "key value psk",
+   "input": "psk='TESTONLY wifi psk'",
+   "expect": "psk=[redacted:key_value]",
+   "must_not_contain": [
+    "TESTONLY wifi psk"
+   ]
+  },
+  {
+   "name": "key value photo",
+   "input": "photo=TESTONLYphotoref",
+   "expect": "photo=[redacted:key_value]",
+   "must_not_contain": [
+    "TESTONLYphotoref"
+   ]
+  },
+  {
+   "name": "key value after a redaction is not doubled",
+   "input": "token=glc_TESTONLY0123456789",
+   "expect": "token=[redacted:grafana_token]",
+   "must_not_contain": [
+    "glc_TESTONLY0123456789"
+   ]
+  },
+  {
+   "name": "wifi qr string",
+   "input": "scanned WIFI:T:WPA;S:Drone Net;P:TESTONLY pass;;",
+   "expect": "scanned [redacted:wifi_qr]",
+   "must_not_contain": [
+    "TESTONLY pass",
+    "Drone Net"
+   ]
+  },
+  {
+   "name": "email",
+   "input": "contact test.only@example.org for help",
+   "expect": "contact [redacted:email] for help",
+   "must_not_contain": [
+    "test.only@example.org"
+   ]
+  },
+  {
+   "name": "data uri",
+   "input": "img data:image/jpeg;base64,/9j/4AAQSkZJRgABAQ end",
+   "expect": "img [redacted:data_uri] end",
+   "must_not_contain": [
+    "4AAQSkZJRgABAQ"
+   ]
+  },
+  {
+   "name": "jpeg base64 head",
+   "input": "frame /9j/4AAQSkZJRgABAQAAAQABAAD tail",
+   "expect": "frame [redacted:image_base64] tail",
+   "must_not_contain": [
+    "4AAQSkZJRgABAQAAAQABAAD"
+   ]
+  },
+  {
+   "name": "png base64 head",
+   "input": "thumb iVBORw0KGgoAAAANSUhEUgAAAAEAAAAB",
+   "expect": "thumb [redacted:image_base64]",
+   "must_not_contain": [
+    "AAAANSUhEUgAAAAEAAAAB"
+   ]
+  },
+  {
+   "name": "long base64 run",
+   "input": "blob QUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJD end",
+   "expect": "blob [redacted:base64_run] end",
+   "must_not_contain": [
+    "QUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJD"
+   ]
+  },
+  {
+   "name": "short base64 is kept",
+   "input": "id QUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJD",
+   "expect": "id QUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJDQUJD",
+   "must_not_contain": []
+  },
+  {
+   "name": "embedding as text",
+   "input": "emb [-0.5000, -0.1337, 0.2327, -0.4010, -0.0347, 0.3317, -0.3020, 0.0644, 0.4307, -0.2030, 0.1634, -0.4703, -0.1040, 0.2624, -0.3713, -0.0050, 0.3614, -0.2723, 0.0941, 0.4604, -0.1733, 0.1931, -0.4406, -0.0743, 0.2921, -0.3416, 0.0248, 0.3911, -0.2426, 0.1238, 0.4901, -0.1436, 0.2228, -0.4109, -0.0446, 0.3218, -0.3119, 0.0545, 0.4208, -0.2129]",
+   "expect": "emb [[redacted:numeric_run]]",
+   "must_not_contain": [
+    "0.3317, -0.3020"
+   ]
+  },
+  {
+   "name": "32 numbers are kept",
+   "input": "v 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31",
+   "expect": "v 0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21, 22, 23, 24, 25, 26, 27, 28, 29, 30, 31",
+   "must_not_contain": []
+  },
+  {
+   "name": "ordinary numbers are kept",
+   "input": "lat 47.123456 lon 8.5 alt 30",
+   "expect": "lat 47.123456 lon 8.5 alt 30",
+   "must_not_contain": []
+  },
+  {
+   "name": "false positive words stay readable",
+   "input": "surface=grass input_tokens=5 token_count=3",
+   "expect": "surface=[redacted:key_value] input_tokens=[redacted:key_value] token_count=3",
+   "must_not_contain": []
+  },
+  {
+   "name": "several secrets in one line",
+   "input": "Bearer TESTONLYb1 and token=TESTONLYt2 and a@b.io",
+   "expect": "Bearer [redacted:bearer] and token=[redacted:key_value] and [redacted:email]",
+   "must_not_contain": [
+    "TESTONLYb1",
+    "TESTONLYt2",
+    "a@b.io"
+   ]
+  },
+  {
+   "name": "long text is capped after scrubbing",
+   "input": "lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit token=TESTONLYlate lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor s",
+   "expect": "lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit token...[truncated]",
+   "must_not_contain": [
+    "TESTONLYlate"
+   ]
+  },
+  {
+   "name": "secret across the cap point is still removed",
+   "input": "lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum Bearer TESTONLYcrossingTheCap",
+   "expect": "lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum Bearer [redacted:bearer]",
+   "must_not_contain": [
+    "TESTONLY"
+   ]
+  },
+  {
+   "name": "non ascii is counted in code points",
+   "input": "\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9",
+   "expect": "\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9\u00e9...[truncated]",
+   "must_not_contain": []
+  }
+ ],
+ "key_cases": [
+  {
+   "key": "token",
+   "tokens": [
+    "token"
+   ],
+   "rule": "token"
+  },
+  {
+   "key": "edge_token",
+   "tokens": [
+    "edge",
+    "token"
+   ],
+   "rule": "edge_token"
+  },
+  {
+   "key": "edgeToken",
+   "tokens": [
+    "edge",
+    "token"
+   ],
+   "rule": "edge_token"
+  },
+  {
+   "key": "EDGE_TOKEN",
+   "tokens": [
+    "edge",
+    "token"
+   ],
+   "rule": "edge_token"
+  },
+  {
+   "key": "apiKey",
+   "tokens": [
+    "api",
+    "key"
+   ],
+   "rule": "api_key"
+  },
+  {
+   "key": "api_key",
+   "tokens": [
+    "api",
+    "key"
+   ],
+   "rule": "api_key"
+  },
+  {
+   "key": "x-api-key",
+   "tokens": [
+    "x",
+    "api",
+    "key"
+   ],
+   "rule": "api_key"
+  },
+  {
+   "key": "APIKEY",
+   "tokens": [
+    "apikey"
+   ],
+   "rule": "api_key"
+  },
+  {
+   "key": "faceEmbedding",
+   "tokens": [
+    "face",
+    "embedding"
+   ],
+   "rule": "face"
+  },
+  {
+   "key": "embeddings",
+   "tokens": [
+    "embeddings"
+   ],
+   "rule": "embedding"
+  },
+  {
+   "key": "reid",
+   "tokens": [
+    "reid"
+   ],
+   "rule": "reid"
+  },
+  {
+   "key": "reID",
+   "tokens": [
+    "re",
+    "id"
+   ],
+   "rule": "reid"
+  },
+  {
+   "key": "re_id",
+   "tokens": [
+    "re",
+    "id"
+   ],
+   "rule": "reid"
+  },
+  {
+   "key": "image",
+   "tokens": [
+    "image"
+   ],
+   "rule": "image"
+  },
+  {
+   "key": "images",
+   "tokens": [
+    "images"
+   ],
+   "rule": "image"
+  },
+  {
+   "key": "image2",
+   "tokens": [
+    "image",
+    "2"
+   ],
+   "rule": "image"
+  },
+  {
+   "key": "JPEGData",
+   "tokens": [
+    "jpeg",
+    "data"
+   ],
+   "rule": "jpeg"
+  },
+  {
+   "key": "jpg",
+   "tokens": [
+    "jpg"
+   ],
+   "rule": "jpeg"
+  },
+  {
+   "key": "pngBytes",
+   "tokens": [
+    "png",
+    "bytes"
+   ],
+   "rule": "png"
+  },
+  {
+   "key": "bitmap",
+   "tokens": [
+    "bitmap"
+   ],
+   "rule": "bitmap"
+  },
+  {
+   "key": "thumbnailUrl",
+   "tokens": [
+    "thumbnail",
+    "url"
+   ],
+   "rule": "thumbnail"
+  },
+  {
+   "key": "snapshot",
+   "tokens": [
+    "snapshot"
+   ],
+   "rule": "snapshot"
+  },
+  {
+   "key": "crop_box",
+   "tokens": [
+    "crop",
+    "box"
+   ],
+   "rule": "crop"
+  },
+  {
+   "key": "photos",
+   "tokens": [
+    "photos"
+   ],
+   "rule": "photo"
+  },
+  {
+   "key": "targetPhoto",
+   "tokens": [
+    "target",
+    "photo"
+   ],
+   "rule": "photo"
+  },
+  {
+   "key": "vector",
+   "tokens": [
+    "vector"
+   ],
+   "rule": "vector"
+  },
+  {
+   "key": "secret",
+   "tokens": [
+    "secret"
+   ],
+   "rule": "secret"
+  },
+  {
+   "key": "clientSecret",
+   "tokens": [
+    "client",
+    "secret"
+   ],
+   "rule": "secret"
+  },
+  {
+   "key": "dsn",
+   "tokens": [
+    "dsn"
+   ],
+   "rule": "dsn"
+  },
+  {
+   "key": "password",
+   "tokens": [
+    "password"
+   ],
+   "rule": "password"
+  },
+  {
+   "key": "passwd",
+   "tokens": [
+    "passwd"
+   ],
+   "rule": "password"
+  },
+  {
+   "key": "pwd",
+   "tokens": [
+    "pwd"
+   ],
+   "rule": "password"
+  },
+  {
+   "key": "wifiPsk",
+   "tokens": [
+    "wifi",
+    "psk"
+   ],
+   "rule": "psk"
+  },
+  {
+   "key": "passphrase",
+   "tokens": [
+    "passphrase"
+   ],
+   "rule": "passphrase"
+  },
+  {
+   "key": "keystore",
+   "tokens": [
+    "keystore"
+   ],
+   "rule": "keystore"
+  },
+  {
+   "key": "keychainItem",
+   "tokens": [
+    "keychain",
+    "item"
+   ],
+   "rule": "keychain"
+  },
+  {
+   "key": "authorization",
+   "tokens": [
+    "authorization"
+   ],
+   "rule": "authorization"
+  },
+  {
+   "key": "auth",
+   "tokens": [
+    "auth"
+   ],
+   "rule": "authorization"
+  },
+  {
+   "key": "Cookie",
+   "tokens": [
+    "cookie"
+   ],
+   "rule": "cookie"
+  },
+  {
+   "key": "set-cookie",
+   "tokens": [
+    "set",
+    "cookie"
+   ],
+   "rule": "cookie"
+  },
+  {
+   "key": "credentials",
+   "tokens": [
+    "credentials"
+   ],
+   "rule": "credential"
+  },
+  {
+   "key": "privateKey",
+   "tokens": [
+    "private",
+    "key"
+   ],
+   "rule": "private_key"
+  },
+  {
+   "key": "accessKey",
+   "tokens": [
+    "access",
+    "key"
+   ],
+   "rule": "access_key"
+  },
+  {
+   "key": "sessionKey",
+   "tokens": [
+    "session",
+    "key"
+   ],
+   "rule": "session_key"
+  },
+  {
+   "key": "token_count",
+   "tokens": [
+    "token",
+    "count"
+   ],
+   "rule": "token"
+  },
+  {
+   "key": "input_tokens",
+   "tokens": [
+    "input",
+    "tokens"
+   ],
+   "rule": "token"
+  },
+  {
+   "key": "drone",
+   "tokens": [
+    "drone"
+   ],
+   "rule": null
+  },
+  {
+   "key": "seq",
+   "tokens": [
+    "seq"
+   ],
+   "rule": null
+  },
+  {
+   "key": "msg",
+   "tokens": [
+    "msg"
+   ],
+   "rule": null
+  },
+  {
+   "key": "surface",
+   "tokens": [
+    "surface"
+   ],
+   "rule": null
+  },
+  {
+   "key": "oauth",
+   "tokens": [
+    "oauth"
+   ],
+   "rule": null
+  },
+  {
+   "key": "boxes",
+   "tokens": [
+    "boxes"
+   ],
+   "rule": null
+  },
+  {
+   "key": "frameRate",
+   "tokens": [
+    "frame",
+    "rate"
+   ],
+   "rule": "frame"
+  },
+  {
+   "key": "keyframe",
+   "tokens": [
+    "keyframe"
+   ],
+   "rule": null
+  },
+  {
+   "key": "session",
+   "tokens": [
+    "session"
+   ],
+   "rule": null
+  },
+  {
+   "key": "key",
+   "tokens": [
+    "key"
+   ],
+   "rule": null
+  }
+ ],
+ "field_cases": [
+  {
+   "name": "allowed fields pass",
+   "event": "drone.tx",
+   "precision": "full",
+   "fields": {
+    "drone": "d1",
+    "proto": "mavlink",
+    "cmd": "COMMAND_LONG",
+    "seq": 7
+   },
+   "expect": {
+    "fields": {
+     "cmd": "COMMAND_LONG",
+     "drone": "d1",
+     "proto": "mavlink",
+     "seq": 7
+    },
+    "dropped": []
+   }
+  },
+  {
+   "name": "unknown fields are dropped",
+   "event": "drone.tx",
+   "precision": "full",
+   "fields": {
+    "drone": "d1",
+    "payload": "AQID",
+    "bytes_hex": "0a0b",
+    "seq": 1
+   },
+   "expect": {
+    "fields": {
+     "drone": "d1",
+     "seq": 1
+    },
+    "dropped": [
+     "bytes_hex",
+     "payload"
+    ]
+   }
+  },
+  {
+   "name": "unknown event drops every field",
+   "event": "no.such.event",
+   "precision": "full",
+   "fields": {
+    "a": 1,
+    "b": "x"
+   },
+   "expect": {
+    "fields": {},
+    "dropped": [
+     "a",
+     "b"
+    ]
+   }
+  },
+  {
+   "name": "error message and stack are scrubbed",
+   "event": "error",
+   "precision": "full",
+   "fields": {
+    "type": "IOException",
+    "msg": "POST https://u:TESTONLYp@h/x failed: token=TESTONLYz",
+    "stack": [
+     "com.flightrisk.mission.Up.send:42",
+     "Authorization: Bearer TESTONLYstack"
+    ],
+    "where": "uploader"
+   },
+   "expect": {
+    "fields": {
+     "msg": "POST https://[redacted:url_userinfo]@h/x failed: token=[redacted:key_value]",
+     "stack": [
+      "com.flightrisk.mission.Up.send:42",
+      "Authorization: [redacted:authorization]"
+     ],
+     "type": "IOException",
+     "where": "uploader"
+    },
+    "dropped": []
+   }
+  },
+  {
+   "name": "deny key nested in a list of maps",
+   "event": "error",
+   "precision": "full",
+   "fields": {
+    "type": "X",
+    "stack": [
+     {
+      "frame": "AAAA",
+      "line": 3
+     },
+     {
+      "apiKey": "TESTONLYk",
+      "ok": true,
+      "none": null
+     }
+    ]
+   },
+   "expect": {
+    "fields": {
+     "stack": [
+      {
+       "frame": "[redacted:frame]",
+       "line": 3
+      },
+      {
+       "apiKey": "[redacted:api_key]",
+       "none": null,
+       "ok": true
+      }
+     ],
+     "type": "X"
+    },
+    "dropped": []
+   }
+  },
+  {
+   "name": "deny keys keep booleans and nulls",
+   "event": "error",
+   "precision": "full",
+   "fields": {
+    "type": "X",
+    "msg": "m",
+    "where": {
+     "has_token": true,
+     "token": null,
+     "token_value": 5,
+     "photo": [
+      "a",
+      "b"
+     ]
+    }
+   },
+   "expect": {
+    "fields": {
+     "msg": "m",
+     "type": "X",
+     "where": {
+      "has_token": true,
+      "photo": "[redacted:photo]",
+      "token": null,
+      "token_value": "[redacted:token]"
+     }
+    },
+    "dropped": []
+   }
+  },
+  {
+   "name": "numeric array over 32 is redacted",
+   "event": "error",
+   "precision": "full",
+   "fields": {
+    "type": "X",
+    "stack": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     21,
+     22,
+     23,
+     24,
+     25,
+     26,
+     27,
+     28,
+     29,
+     30,
+     31,
+     32,
+     33,
+     34,
+     35,
+     36,
+     37,
+     38,
+     39
+    ]
+   },
+   "expect": {
+    "fields": {
+     "stack": "[redacted:numeric_array]",
+     "type": "X"
+    },
+    "dropped": []
+   }
+  },
+  {
+   "name": "numeric array of 32 is kept",
+   "event": "error",
+   "precision": "full",
+   "fields": {
+    "type": "X",
+    "stack": [
+     0,
+     1,
+     2,
+     3,
+     4,
+     5,
+     6,
+     7,
+     8,
+     9,
+     10,
+     11,
+     12,
+     13,
+     14,
+     15,
+     16,
+     17,
+     18,
+     19,
+     20,
+     21,
+     22,
+     23,
+     24,
+     25,
+     26,
+     27,
+     28,
+     29,
+     30,
+     31
+    ]
+   },
+   "expect": {
+    "fields": {
+     "stack": [
+      0,
+      1,
+      2,
+      3,
+      4,
+      5,
+      6,
+      7,
+      8,
+      9,
+      10,
+      11,
+      12,
+      13,
+      14,
+      15,
+      16,
+      17,
+      18,
+      19,
+      20,
+      21,
+      22,
+      23,
+      24,
+      25,
+      26,
+      27,
+      28,
+      29,
+      30,
+      31
+     ],
+     "type": "X"
+    },
+    "dropped": []
+   }
+  },
+  {
+   "name": "long string list is cut",
+   "event": "preflight.result",
+   "precision": "full",
+   "fields": {
+    "drone": "d1",
+    "ok": false,
+    "problems": [
+     "p0",
+     "p1",
+     "p2",
+     "p3",
+     "p4",
+     "p5",
+     "p6",
+     "p7",
+     "p8",
+     "p9",
+     "p10",
+     "p11",
+     "p12",
+     "p13",
+     "p14",
+     "p15",
+     "p16",
+     "p17",
+     "p18",
+     "p19",
+     "p20",
+     "p21",
+     "p22",
+     "p23",
+     "p24",
+     "p25",
+     "p26",
+     "p27",
+     "p28",
+     "p29",
+     "p30",
+     "p31",
+     "p32",
+     "p33",
+     "p34",
+     "p35",
+     "p36",
+     "p37",
+     "p38",
+     "p39"
+    ]
+   },
+   "expect": {
+    "fields": {
+     "drone": "d1",
+     "ok": false,
+     "problems": [
+      "p0",
+      "p1",
+      "p2",
+      "p3",
+      "p4",
+      "p5",
+      "p6",
+      "p7",
+      "p8",
+      "p9",
+      "p10",
+      "p11",
+      "p12",
+      "p13",
+      "p14",
+      "p15",
+      "p16",
+      "p17",
+      "p18",
+      "p19",
+      "p20",
+      "p21",
+      "p22",
+      "p23",
+      "p24",
+      "p25",
+      "p26",
+      "p27",
+      "p28",
+      "p29",
+      "p30",
+      "[truncated:9]"
+     ]
+    },
+    "dropped": []
+   }
+  },
+  {
+   "name": "deep nesting is cut",
+   "event": "error",
+   "precision": "full",
+   "fields": {
+    "type": "X",
+    "where": {
+     "a": {
+      "b": {
+       "c": {
+        "d": {
+         "e": 1
+        }
+       }
+      }
+     }
+    }
+   },
+   "expect": {
+    "fields": {
+     "type": "X",
+     "where": {
+      "a": {
+       "b": {
+        "c": {
+         "d": "[truncated:depth]"
+        }
+       }
+      }
+     }
+    },
+    "dropped": []
+   }
+  },
+  {
+   "name": "binary bytes are redacted",
+   "event": "error",
+   "precision": "full",
+   "fields": {
+    "type": "X",
+    "msg": {
+     "$bytes_hex": "ffd8ffe0"
+    }
+   },
+   "expect": {
+    "fields": {
+     "msg": "[redacted:binary]",
+     "type": "X"
+    },
+    "dropped": []
+   }
+  },
+  {
+   "name": "map with too many keys is cut",
+   "event": "error",
+   "precision": "full",
+   "fields": {
+    "type": "X",
+    "where": {
+     "k00": 0,
+     "k01": 1,
+     "k02": 2,
+     "k03": 3,
+     "k04": 4,
+     "k05": 5,
+     "k06": 6,
+     "k07": 7,
+     "k08": 8,
+     "k09": 9,
+     "k10": 10,
+     "k11": 11,
+     "k12": 12,
+     "k13": 13,
+     "k14": 14,
+     "k15": 15,
+     "k16": 16,
+     "k17": 17,
+     "k18": 18,
+     "k19": 19,
+     "k20": 20,
+     "k21": 21,
+     "k22": 22,
+     "k23": 23,
+     "k24": 24,
+     "k25": 25,
+     "k26": 26,
+     "k27": 27,
+     "k28": 28,
+     "k29": 29,
+     "k30": 30,
+     "k31": 31,
+     "k32": 32,
+     "k33": 33,
+     "k34": 34,
+     "k35": 35,
+     "k36": 36,
+     "k37": 37,
+     "k38": 38,
+     "k39": 39
+    }
+   },
+   "expect": {
+    "fields": {
+     "type": "X",
+     "where": {
+      "k00": 0,
+      "k01": 1,
+      "k02": 2,
+      "k03": 3,
+      "k04": 4,
+      "k05": 5,
+      "k06": 6,
+      "k07": 7,
+      "k08": 8,
+      "k09": 9,
+      "k10": 10,
+      "k11": 11,
+      "k12": 12,
+      "k13": 13,
+      "k14": 14,
+      "k15": 15,
+      "k16": 16,
+      "k17": 17,
+      "k18": 18,
+      "k19": 19,
+      "k20": 20,
+      "k21": 21,
+      "k22": 22,
+      "k23": 23,
+      "k24": 24,
+      "k25": 25,
+      "k26": 26,
+      "k27": 27,
+      "k28": 28,
+      "k29": 29,
+      "k30": 30,
+      "_truncated_keys": 9
+     }
+    },
+    "dropped": []
+   }
+  },
+  {
+   "name": "long key names are cut",
+   "event": "error",
+   "precision": "full",
+   "fields": {
+    "type": "X",
+    "where": {
+     "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk": 1
+    }
+   },
+   "expect": {
+    "fields": {
+     "type": "X",
+     "where": {
+      "kkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkkk": 1
+     }
+    },
+    "dropped": []
+   }
+  },
+  {
+   "name": "non finite numbers become null",
+   "event": "alert",
+   "precision": "full",
+   "fields": {
+    "score": {
+     "$number": "NaN"
+    },
+    "lat": 47.0,
+    "lon": 8.0
+   },
+   "expect": {
+    "fields": {
+     "lat": 47.0,
+     "lon": 8.0,
+     "score": null
+    },
+    "dropped": []
+   }
+  },
+  {
+   "name": "location full keeps six decimals",
+   "event": "alert",
+   "precision": "full",
+   "fields": {
+    "score": 0.91,
+    "lat": 47.12345678,
+    "lon": -122.98765432
+   },
+   "expect": {
+    "fields": {
+     "lat": 47.123457,
+     "lon": -122.987654,
+     "score": 0.91
+    },
+    "dropped": []
+   }
+  },
+  {
+   "name": "location coarse keeps two decimals",
+   "event": "alert",
+   "precision": "coarse",
+   "fields": {
+    "score": 0.91,
+    "lat": 47.12545678,
+    "lon": -122.98765432
+   },
+   "expect": {
+    "fields": {
+     "lat": 47.13,
+     "lon": -122.99,
+     "score": 0.91
+    },
+    "dropped": []
+   }
+  },
+  {
+   "name": "location none removes coordinates",
+   "event": "alert",
+   "precision": "none",
+   "fields": {
+    "score": 0.91,
+    "lat": 47.12345678,
+    "lon": -122.98765432
+   },
+   "expect": {
+    "fields": {
+     "score": 0.91
+    },
+    "dropped": []
+   }
+  },
+  {
+   "name": "location applies to every marked field",
+   "event": "mission.start",
+   "precision": "coarse",
+   "fields": {
+    "drones": 2,
+    "lanes": 6,
+    "area_m2": 40000.5,
+    "alt_m": 30,
+    "home_lat": 51.501476,
+    "home_lon": -0.140634
+   },
+   "expect": {
+    "fields": {
+     "alt_m": 30,
+     "area_m2": 40000.5,
+     "drones": 2,
+     "home_lat": 51.5,
+     "home_lon": -0.14,
+     "lanes": 6
+    },
+    "dropped": []
+   }
+  },
+  {
+   "name": "location none on link lost",
+   "event": "link.lost",
+   "precision": "none",
+   "fields": {
+    "drone": "d2",
+    "proto": "mavlink",
+    "silent_ms": 3000,
+    "last_lat": 1.5,
+    "last_lon": 2.5
+   },
+   "expect": {
+    "fields": {
+     "drone": "d2",
+     "proto": "mavlink",
+     "silent_ms": 3000
+    },
+    "dropped": []
+   }
+  },
+  {
+   "name": "location that is not a number is removed",
+   "event": "failsafe",
+   "precision": "full",
+   "fields": {
+    "kind": "link",
+    "drone": "d1",
+    "action": "rtl",
+    "lat": "47.1",
+    "lon": null
+   },
+   "expect": {
+    "fields": {
+     "action": "rtl",
+     "drone": "d1",
+     "kind": "link"
+    },
+    "dropped": []
+   }
+  },
+  {
+   "name": "location rounding ties go away from zero",
+   "event": "alert",
+   "precision": "coarse",
+   "fields": {
+    "score": 1,
+    "lat": 0.125,
+    "lon": -0.375
+   },
+   "expect": {
+    "fields": {
+     "lat": 0.13,
+     "lon": -0.38,
+     "score": 1
+    },
+    "dropped": []
+   }
+  },
+  {
+   "name": "location near zero",
+   "event": "alert",
+   "precision": "coarse",
+   "fields": {
+    "score": 1,
+    "lat": 0.004,
+    "lon": -0.004
+   },
+   "expect": {
+    "fields": {
+     "lat": 0.0,
+     "lon": 0.0,
+     "score": 1
+    },
+    "dropped": []
+   }
+  },
+  {
+   "name": "meta field is allowed",
+   "event": "alert",
+   "precision": "full",
+   "fields": {
+    "score": 1,
+    "_truncated": true
+   },
+   "expect": {
+    "fields": {
+     "_truncated": true,
+     "score": 1
+    },
+    "dropped": []
+   }
+  }
+ ],
+ "record_cases": [
+  {
+   "name": "small record is unchanged",
+   "record": {
+    "v": 1,
+    "ts": 1764000000000,
+    "lvl": "e",
+    "cid": "00112233aabbccdd",
+    "seq": 9,
+    "sess": "a1b2c3d4e5f60718",
+    "app": "1.4.0",
+    "plat": "android",
+    "ev": "refusal",
+    "f": {
+     "drone": "d1",
+     "cmd": "takeoff",
+     "reason": "battery"
+    }
+   },
+   "expect": {
+    "record": {
+     "v": 1,
+     "ts": 1764000000000,
+     "lvl": "e",
+     "cid": "00112233aabbccdd",
+     "seq": 9,
+     "sess": "a1b2c3d4e5f60718",
+     "app": "1.4.0",
+     "plat": "android",
+     "ev": "refusal",
+     "f": {
+      "cmd": "takeoff",
+      "drone": "d1",
+      "reason": "battery"
+     }
+    },
+    "dropped": [],
+    "bytes": 195
+   }
+  },
+  {
+   "name": "largest fields are replaced first",
+   "record": {
+    "v": 1,
+    "ts": 1764000000000,
+    "lvl": "e",
+    "cid": "00112233aabbccdd",
+    "seq": 9,
+    "sess": "a1b2c3d4e5f60718",
+    "app": "1.4.0",
+    "plat": "android",
+    "ev": "error",
+    "f": {
+     "type": "X",
+     "msg": "lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lore",
+     "where": "lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lor",
+     "stack": [
+      "com.flightrisk.A.b:0 lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dol",
+      "com.flightrisk.A.b:1 lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dol",
+      "com.flightrisk.A.b:2 lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dol",
+      "com.flightrisk.A.b:3 lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dol",
+      "com.flightrisk.A.b:4 lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dol",
+      "com.flightrisk.A.b:5 lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dol",
+      "com.flightrisk.A.b:6 lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dol",
+      "com.flightrisk.A.b:7 lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dol",
+      "com.flightrisk.A.b:8 lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dol",
+      "com.flightrisk.A.b:9 lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dol",
+      "com.flightrisk.A.b:10 lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dol",
+      "com.flightrisk.A.b:11 lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dol",
+      "com.flightrisk.A.b:12 lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dol",
+      "com.flightrisk.A.b:13 lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dol",
+      "com.flightrisk.A.b:14 lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dol",
+      "com.flightrisk.A.b:15 lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dol",
+      "com.flightrisk.A.b:16 lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dol",
+      "com.flightrisk.A.b:17 lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dol",
+      "com.flightrisk.A.b:18 lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dol",
+      "com.flightrisk.A.b:19 lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dol",
+      "com.flightrisk.A.b:20 lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dol",
+      "com.flightrisk.A.b:21 lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dol",
+      "com.flightrisk.A.b:22 lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dol",
+      "com.flightrisk.A.b:23 lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dol",
+      "com.flightrisk.A.b:24 lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dol",
+      "com.flightrisk.A.b:25 lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dol",
+      "com.flightrisk.A.b:26 lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dol",
+      "com.flightrisk.A.b:27 lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dol",
+      "com.flightrisk.A.b:28 lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dol",
+      "com.flightrisk.A.b:29 lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dol"
+     ]
+    }
+   },
+   "expect": {
+    "record": {
+     "v": 1,
+     "ts": 1764000000000,
+     "lvl": "e",
+     "cid": "00112233aabbccdd",
+     "seq": 9,
+     "sess": "a1b2c3d4e5f60718",
+     "app": "1.4.0",
+     "plat": "android",
+     "ev": "error",
+     "f": {
+      "msg": "lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lore",
+      "stack": "[truncated]",
+      "type": "X",
+      "where": "lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lor",
+      "_truncated": true
+     }
+    },
+    "dropped": [],
+    "bytes": 1006
+   }
+  },
+  {
+   "name": "ties go to the smaller key",
+   "record": {
+    "v": 1,
+    "ts": 1764000000000,
+    "lvl": "e",
+    "cid": "00112233aabbccdd",
+    "seq": 9,
+    "sess": "a1b2c3d4e5f60718",
+    "app": "1.4.0",
+    "plat": "android",
+    "ev": "refusal",
+    "f": {
+     "cmd": [
+      "lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit ",
+      "lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit ",
+      "lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit ",
+      "lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit ",
+      "lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit ",
+      "lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit "
+     ],
+     "reason": [
+      "lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit ",
+      "lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit ",
+      "lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit ",
+      "lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit ",
+      "lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit ",
+      "lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit "
+     ],
+     "drone": "d"
+    }
+   },
+   "expect": {
+    "record": {
+     "v": 1,
+     "ts": 1764000000000,
+     "lvl": "e",
+     "cid": "00112233aabbccdd",
+     "seq": 9,
+     "sess": "a1b2c3d4e5f60718",
+     "app": "1.4.0",
+     "plat": "android",
+     "ev": "refusal",
+     "f": {
+      "cmd": "[truncated]",
+      "drone": "d",
+      "reason": [
+       "lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit ",
+       "lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit ",
+       "lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit ",
+       "lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit ",
+       "lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit ",
+       "lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit amet lorem ipsum dolor sit "
+      ],
+      "_truncated": true
+     }
+    },
+    "dropped": [],
+    "bytes": 2626
+   }
+  },
+  {
+   "name": "bad event name becomes invalid",
+   "record": {
+    "v": 1,
+    "ts": 1764000000000,
+    "lvl": "e",
+    "cid": "00112233aabbccdd",
+    "seq": 9,
+    "sess": "a1b2c3d4e5f60718",
+    "app": "1.4.0",
+    "plat": "android",
+    "ev": "Bad Name!",
+    "f": {
+     "x": 1
+    }
+   },
+   "expect": {
+    "record": {
+     "v": 1,
+     "ts": 1764000000000,
+     "lvl": "e",
+     "cid": "00112233aabbccdd",
+     "seq": 9,
+     "sess": "a1b2c3d4e5f60718",
+     "app": "1.4.0",
+     "plat": "android",
+     "ev": "invalid",
+     "f": {}
+    },
+    "dropped": [
+     "x"
+    ],
+    "bytes": 148
+   }
+  }
+ ]
+}

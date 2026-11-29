@@ -15,3 +15,8 @@ captures/
 keystore.properties
 *.jks
 *.keystore
+
+# Diagnostics secrets: the Sentry DSN and Loki values, and the Firebase config file, are never
+# committed (docs/design/phone-mission/diagnostics.md, "Secrets").
+secrets.properties
+google-services.json

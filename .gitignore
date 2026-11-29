@@ -86,3 +86,11 @@ logs/
 
 # iOS signing: the local team ID file is never committed (see ios/README.md, "Signing")
 ios/Config/Signing.local.xcconfig
+
+# Diagnostics secrets (docs/design/phone-mission/diagnostics.md, "Secrets"): the Sentry DSN, the
+# Loki URL, user and write token, and the Firebase config files are never committed.
+# tests/test_no_committed_secrets.py checks these entries and scans tracked files.
+mobile/secrets.properties
+ios/Config/Secrets.local.xcconfig
+google-services.json
+GoogleService-Info.plist
