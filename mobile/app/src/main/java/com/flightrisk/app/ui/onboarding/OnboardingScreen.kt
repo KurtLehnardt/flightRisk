@@ -1,5 +1,6 @@
 package com.flightrisk.app.ui.onboarding
 
+import com.flightrisk.app.ui.exposeTestTagsAsResourceIds
 import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
@@ -112,10 +113,16 @@ fun OnboardingScreen(
 
     if (noDialerDialog) {
         AlertDialog(
+            modifier = Modifier.exposeTestTagsAsResourceIds().testTag("onboarding.noDialer"),
             onDismissRequest = { noDialerDialog = false },
             title = { Text("Cannot place a call") },
             text = { Text("This device can't place calls. Call 911 from a phone now.") },
-            confirmButton = { TextButton(onClick = { noDialerDialog = false }) { Text("OK") } },
+            confirmButton = {
+                TextButton(
+                    onClick = { noDialerDialog = false },
+                    modifier = Modifier.testTag("onboarding.noDialer.ok"),
+                ) { Text("OK") }
+            },
         )
     }
 
@@ -225,7 +232,8 @@ private fun EmergencyCalloutStep(
             ),
             modifier = Modifier
                 .size(120.dp)
-                .semantics { contentDescription = "Call 911 emergency services" },
+                .semantics { contentDescription = "Call 911 emergency services" }
+                .testTag("onboarding.call"),
             shape = CircleShape,
         ) {
             Text(
@@ -241,7 +249,8 @@ private fun EmergencyCalloutStep(
             onClick = onContinue,
             modifier = Modifier
                 .fillMaxWidth()
-                .sizeIn(minHeight = 56.dp),
+                .sizeIn(minHeight = 56.dp)
+                .testTag("onboarding.continue"),
         ) {
             Text(
                 text = "Continue to FlightRisk",
@@ -310,7 +319,8 @@ private fun MissingChildStep(
             onClick = onContinue,
             modifier = Modifier
                 .fillMaxWidth()
-                .sizeIn(minHeight = 72.dp),
+                .sizeIn(minHeight = 72.dp)
+                .testTag("onboarding.continue"),
             colors = ButtonDefaults.buttonColors(
                 containerColor = MaterialTheme.colorScheme.primary,
                 contentColor = MaterialTheme.colorScheme.onPrimary,
@@ -366,7 +376,7 @@ private fun SetUpLaterButton(
 ) {
     TextButton(
         onClick = onClick,
-        modifier = modifier.sizeIn(minHeight = 48.dp),
+        modifier = modifier.sizeIn(minHeight = 48.dp).testTag("onboarding.later"),
     ) {
         Text(
             text = SET_UP_SEARCH_LATER,
@@ -399,7 +409,7 @@ private fun QualityCheckStep(
                 text = "Photo accepted",
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.semantics { heading() },
+                modifier = Modifier.semantics { heading() }.testTag("onboarding.quality.accepted"),
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -417,7 +427,8 @@ private fun QualityCheckStep(
                 onClick = onAccept,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .sizeIn(minHeight = 56.dp),
+                    .sizeIn(minHeight = 56.dp)
+                    .testTag("onboarding.start"),
             ) {
                 Text(
                     text = "Start Searching",
@@ -431,7 +442,7 @@ private fun QualityCheckStep(
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
                 color = AlertRed,
-                modifier = Modifier.semantics { heading() },
+                modifier = Modifier.semantics { heading() }.testTag("onboarding.quality.rejected"),
             )
 
             Spacer(modifier = Modifier.height(8.dp))
@@ -461,7 +472,8 @@ private fun QualityCheckStep(
                 onClick = onRetry,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .sizeIn(minHeight = 56.dp),
+                    .sizeIn(minHeight = 56.dp)
+                    .testTag("target.retry"),
             ) {
                 Text(
                     text = "Try Another Photo",
