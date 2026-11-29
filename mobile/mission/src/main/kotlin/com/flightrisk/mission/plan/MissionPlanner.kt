@@ -1,5 +1,6 @@
 package com.flightrisk.mission.plan
 
+import com.flightrisk.mission.machine.DroneRoute
 import com.flightrisk.mission.params.PhoneParams
 
 /** The MAVLink commands a phone mission uses, with their `MAV_CMD` numbers (https://mavlink.io/en/messages/common.html). */
@@ -49,7 +50,7 @@ data class DronePlan(
     val items: List<MissionItem>,
     val laneItems: List<Int>,
     val rtlItem: Int?,
-)
+) : DroneRoute
 
 /**
  * A planned mission. [ceilingNeedsConfirmation] is true when the derived ceiling is above the registry's default
