@@ -1,0 +1,59 @@
+{
+ "schema": "flightrisk-diag-constants/1",
+ "record_version": 1,
+ "levels": [
+  "d",
+  "i",
+  "e"
+ ],
+ "detail_levels": {
+  "errors": "e",
+  "normal": "i",
+  "detailed": "d"
+ },
+ "default_detail": {
+  "release": "normal",
+  "debug": "detailed"
+ },
+ "detailed_revert_ms": 86400000,
+ "record_cap_bytes": 4096,
+ "field_max_chars": 500,
+ "scrub_input_max_chars": 4096,
+ "list_max_items": 32,
+ "map_max_keys": 32,
+ "max_depth": 4,
+ "key_max_chars": 64,
+ "stack_max_frames": 30,
+ "correlation_id_hex_chars": 16,
+ "session_id_hex_chars": 16,
+ "rate": {
+  "d": {
+   "per_s": 100,
+   "burst": 500
+  },
+  "i": {
+   "per_s": 20,
+   "burst": 100
+  },
+  "e": {
+   "per_s": 10,
+   "burst": 50
+  }
+ },
+ "dropped_report_interval_ms": 60000,
+ "local_ring_bytes": 8388608,
+ "local_ring_files": 4,
+ "upload_queue_bytes": 4194304,
+ "daily_upload_cap_bytes": 10485760,
+ "batch_max_records": 200,
+ "batch_max_bytes": 262144,
+ "batch_max_age_ms": 30000,
+ "sink_min_interval_ms": 10000,
+ "backoff_base_ms": 5000,
+ "backoff_max_ms": 900000,
+ "retry_after_max_ms": 3600000,
+ "location_decimals": {
+  "full": 6,
+  "coarse": 2
+ }
+}

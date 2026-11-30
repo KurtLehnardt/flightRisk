@@ -1,5 +1,6 @@
 package com.flightrisk.app.ui.settings
 
+import com.flightrisk.app.ui.exposeTestTagsAsResourceIds
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -24,6 +25,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -76,6 +78,7 @@ private fun GroundLinkSectionContent(
 
     if (showDisclosure) {
         AlertDialog(
+            modifier = Modifier.exposeTestTagsAsResourceIds().testTag("settings.ground.disclosure"),
             onDismissRequest = { showDisclosure = false },
             title = { Text(GroundLinkText.DISCLOSURE_TITLE) },
             text = {
@@ -86,22 +89,36 @@ private fun GroundLinkSectionContent(
                 }
             },
             confirmButton = {
-                TextButton(onClick = {
-                    showDisclosure = false
-                    controller.enable(addressInput, DisclosureAccepted(addressInput))
-                }) { Text("Send detections") }
+                TextButton(
+                    onClick = {
+                        showDisclosure = false
+                        controller.enable(addressInput, DisclosureAccepted(addressInput))
+                    },
+                    modifier = Modifier.testTag("settings.ground.disclosure.accept"),
+                ) { Text("Send detections") }
             },
-            dismissButton = { TextButton(onClick = { showDisclosure = false }) { Text("Cancel") } },
+            dismissButton = {
+                TextButton(
+                    onClick = { showDisclosure = false },
+                    modifier = Modifier.testTag("settings.ground.disclosure.cancel"),
+                ) { Text("Cancel") }
+            },
         )
     }
 
     // The full notice is shown when the link is turned on; afterwards it is one tap away.
     if (showNotice) {
         AlertDialog(
+            modifier = Modifier.exposeTestTagsAsResourceIds().testTag("settings.ground.notice"),
             onDismissRequest = { showNotice = false },
             title = { Text(GroundLinkText.DISCLOSURE_TITLE) },
             text = { Text(GroundLinkText.DISCLOSURE) },
-            confirmButton = { TextButton(onClick = { showNotice = false }) { Text("Close") } },
+            confirmButton = {
+                TextButton(
+                    onClick = { showNotice = false },
+                    modifier = Modifier.testTag("settings.ground.notice.close"),
+                ) { Text("Close") }
+            },
         )
     }
 
@@ -145,9 +162,11 @@ private fun GroundLinkSectionContent(
                         controller.disable()
                     }
                 },
-                modifier = Modifier.semantics {
-                    contentDescription = "Send detections to the ground station: ${if (state.enabled) "on" else "off"}"
-                },
+                modifier = Modifier
+                    .testTag("settings.ground.enabled")
+                    .semantics {
+                        contentDescription = "Send detections to the ground station: ${if (state.enabled) "on" else "off"}"
+                    },
             )
         }
 
@@ -166,12 +185,12 @@ private fun GroundLinkSectionContent(
                 )
             },
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
-            modifier = Modifier.fillMaxWidth().sizeIn(minHeight = 48.dp),
+            modifier = Modifier.fillMaxWidth().sizeIn(minHeight = 48.dp).testTag("settings.ground.host"),
         )
         TextButton(
             onClick = { controller.changeAddress(addressInput) },
             enabled = addressInput.isNotBlank(),
-            modifier = Modifier.sizeIn(minHeight = 48.dp),
+            modifier = Modifier.sizeIn(minHeight = 48.dp).testTag("settings.ground.saveHost"),
         ) { Text("Save") }
 
         Spacer(modifier = Modifier.height(8.dp))
@@ -183,7 +202,7 @@ private fun GroundLinkSectionContent(
             singleLine = true,
             visualTransformation = PasswordVisualTransformation(),
             keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
-            modifier = Modifier.fillMaxWidth().sizeIn(minHeight = 48.dp),
+            modifier = Modifier.fillMaxWidth().sizeIn(minHeight = 48.dp).testTag("settings.ground.key"),
         )
         Row(verticalAlignment = Alignment.CenterVertically) {
             TextButton(
@@ -193,12 +212,12 @@ private fun GroundLinkSectionContent(
                     controller.saveToken(token)
                 },
                 enabled = tokenInput.isNotBlank(),
-                modifier = Modifier.sizeIn(minHeight = 48.dp),
+                modifier = Modifier.sizeIn(minHeight = 48.dp).testTag("settings.ground.saveKey"),
             ) { Text("Save token") }
             Spacer(modifier = Modifier.width(8.dp))
             TextButton(
                 onClick = { controller.removeToken() },
-                modifier = Modifier.sizeIn(minHeight = 48.dp),
+                modifier = Modifier.sizeIn(minHeight = 48.dp).testTag("settings.ground.removeKey"),
             ) { Text("Remove token") }
         }
         Text(
@@ -207,7 +226,12 @@ private fun GroundLinkSectionContent(
             color = if (state.hasToken) MatchGreen else MaterialTheme.colorScheme.onSurfaceVariant,
         )
         state.tokenMessage?.let {
-            Text(text = it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(
+                text = it,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.testTag("settings.ground.keyMessage"),
+            )
         }
 
         Spacer(modifier = Modifier.height(12.dp))
@@ -219,9 +243,11 @@ private fun GroundLinkSectionContent(
             text = GroundLinkText.statusLine(state),
             style = MaterialTheme.typography.bodyMedium,
             color = if (problem) AlertRed else MaterialTheme.colorScheme.onSurface,
-            modifier = Modifier.semantics { contentDescription = "Ground station link status: ${GroundLinkText.statusLine(state)}" },
+            modifier = Modifier
+                .testTag("settings.ground.status")
+                .semantics { contentDescription = "Ground station link status: ${GroundLinkText.statusLine(state)}" },
         )
-        TextButton(onClick = { showNotice = true }) { Text("What is sent") }
+        TextButton(onClick = { showNotice = true }, modifier = Modifier.testTag("settings.ground.whatIsSent")) { Text("What is sent") }
     }
 }
 

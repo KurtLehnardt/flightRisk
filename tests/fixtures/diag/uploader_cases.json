@@ -1,0 +1,1821 @@
+{
+ "schema": "flightrisk-diag-uploader-cases/1",
+ "doc": "The uploader as a deterministic simulation (plan section 8.2, \"Uploader\").\n\nThe real uploader runs on a background, low-priority executor and wakes on a timer. Its decisions\nare made at ``tick(now)``; the vectors drive it with explicit times so both platforms can replay\nthem with a fake clock.\n\n* Sharing is ``on``, ``off`` or ``pending``. Only ``on`` queues records for upload. Records\n  submitted while pending or off are never uploaded later.\n* Each sink has its own queue. A record's size is its canonical JSON bytes plus 1 for the line\n  break. When a queue holds more than ``upload_queue_bytes``, the oldest records not in flight are\n  evicted.\n* At a tick, a sink with nothing in flight and ``now >= next_allowed`` takes the eligible records\n  in queue order (while the mission is flying, error records only). It cuts a batch of at most\n  ``batch_max_records`` records and ``batch_max_bytes`` bytes (always at least one record). It\n  sends when the batch is full (it hit a limit, or more eligible records remain) or when the\n  oldest eligible record is at least ``batch_max_age_ms`` old. Nothing is sent while today's\n  uploaded bytes (UTC day of the wall clock) are at or over ``daily_upload_cap_bytes``.\n* A response: 2xx accepts the batch (its bytes count towards today), 429 and 503 retry after\n  ``Retry-After`` when it parses (delta seconds, or an IMF-fixdate minus now, at least 0, at most\n  ``retry_after_max_ms``) and otherwise after the backoff, 408 and other 5xx and network errors\n  retry after the backoff, and anything else rejects and drops the batch. After a success or a\n  rejection, ``next_allowed = max(sent_at + sink_min_interval_ms, now)`` and the attempt count\n  resets. After a failure the attempt count grows and\n  ``next_allowed = max(now + delay, sent_at + sink_min_interval_ms)``.\n* Backoff for attempt n: ``d = min(backoff_max_ms, backoff_base_ms * 2^min(n - 1, 20))``, then\n  ``delay = d / 2 + floor(r * (d - d / 2))`` in integer milliseconds, with ``r`` in [0, 1) from the\n  case's ``rand`` list, consumed in order (not consumed when Retry-After is used).\n* Opt-out cancels in-flight requests, purges every queue and calls ``disable(purge = true)`` on\n  every sink. Opt-in enables the sinks; only later records upload.",
+ "retry_after_cases": [
+  {
+   "value": "0",
+   "now": 1700000000000,
+   "expect_ms": 0
+  },
+  {
+   "value": "1",
+   "now": 1700000000000,
+   "expect_ms": 1000
+  },
+  {
+   "value": "120",
+   "now": 1700000000000,
+   "expect_ms": 120000
+  },
+  {
+   "value": "3600",
+   "now": 1700000000000,
+   "expect_ms": 3600000
+  },
+  {
+   "value": "3601",
+   "now": 1700000000000,
+   "expect_ms": 3600000
+  },
+  {
+   "value": "99999999",
+   "now": 1700000000000,
+   "expect_ms": 3600000
+  },
+  {
+   "value": " 30 ",
+   "now": 1700000000000,
+   "expect_ms": 30000
+  },
+  {
+   "value": "1.5",
+   "now": 1700000000000,
+   "expect_ms": null
+  },
+  {
+   "value": "-5",
+   "now": 1700000000000,
+   "expect_ms": null
+  },
+  {
+   "value": "",
+   "now": 1700000000000,
+   "expect_ms": null
+  },
+  {
+   "value": "soon",
+   "now": 1700000000000,
+   "expect_ms": null
+  },
+  {
+   "value": "Tue, 14 Nov 2023 22:14:20 GMT",
+   "now": 1700000000000,
+   "expect_ms": 60000
+  },
+  {
+   "value": "Tue, 14 Nov 2023 22:13:20 GMT",
+   "now": 1700000000000,
+   "expect_ms": 0
+  },
+  {
+   "value": "Tue, 14 Nov 2023 23:13:21 GMT",
+   "now": 1700000000000,
+   "expect_ms": 3600000
+  },
+  {
+   "value": "Tuesday, 14-Nov-23 22:14:20 GMT",
+   "now": 1700000000000,
+   "expect_ms": null
+  },
+  {
+   "value": "Tue Nov 14 22:14:20 2023",
+   "now": 1700000000000,
+   "expect_ms": null
+  },
+  {
+   "value": "Mon, 31 Feb 2026 00:00:00 GMT",
+   "now": 1700000000000,
+   "expect_ms": null
+  },
+  {
+   "value": "Thu, 29 Feb 2024 00:00:00 GMT",
+   "now": 1700000000000,
+   "expect_ms": 3600000
+  },
+  {
+   "value": "Wed, 29 Feb 2023 00:00:00 GMT",
+   "now": 1700000000000,
+   "expect_ms": null
+  },
+  {
+   "value": "Tue, 14 Nov 2023 22:14:20 UTC",
+   "now": 1700000000000,
+   "expect_ms": null
+  }
+ ],
+ "backoff_cases": [
+  {
+   "attempt": 1,
+   "r": 0.0,
+   "expect_ms": 2500
+  },
+  {
+   "attempt": 1,
+   "r": 0.5,
+   "expect_ms": 3750
+  },
+  {
+   "attempt": 1,
+   "r": 0.999,
+   "expect_ms": 4997
+  },
+  {
+   "attempt": 2,
+   "r": 0.25,
+   "expect_ms": 6250
+  },
+  {
+   "attempt": 3,
+   "r": 0.75,
+   "expect_ms": 17500
+  },
+  {
+   "attempt": 8,
+   "r": 0.5,
+   "expect_ms": 480000
+  },
+  {
+   "attempt": 9,
+   "r": 0.0,
+   "expect_ms": 450000
+  },
+  {
+   "attempt": 9,
+   "r": 0.5,
+   "expect_ms": 675000
+  },
+  {
+   "attempt": 40,
+   "r": 0.5,
+   "expect_ms": 675000
+  },
+  {
+   "attempt": 1000,
+   "r": 0.125,
+   "expect_ms": 506250
+  }
+ ],
+ "status_cases": [
+  {
+   "status": 200,
+   "expect": "ok"
+  },
+  {
+   "status": 201,
+   "expect": "ok"
+  },
+  {
+   "status": 204,
+   "expect": "ok"
+  },
+  {
+   "status": 299,
+   "expect": "ok"
+  },
+  {
+   "status": 301,
+   "expect": "reject"
+  },
+  {
+   "status": 400,
+   "expect": "reject"
+  },
+  {
+   "status": 401,
+   "expect": "reject"
+  },
+  {
+   "status": 403,
+   "expect": "reject"
+  },
+  {
+   "status": 404,
+   "expect": "reject"
+  },
+  {
+   "status": 408,
+   "expect": "retry"
+  },
+  {
+   "status": 413,
+   "expect": "reject"
+  },
+  {
+   "status": 429,
+   "expect": "retry_after"
+  },
+  {
+   "status": 500,
+   "expect": "retry"
+  },
+  {
+   "status": 502,
+   "expect": "retry"
+  },
+  {
+   "status": 503,
+   "expect": "retry_after"
+  },
+  {
+   "status": 504,
+   "expect": "retry"
+  },
+  {
+   "status": 599,
+   "expect": "retry"
+  },
+  {
+   "status": null,
+   "expect": "retry"
+  }
+ ],
+ "cases": [
+  {
+   "name": "batch sent when the oldest record is 30 s old",
+   "sinks": [
+    "sentry"
+   ],
+   "sharing": "on",
+   "steps": [
+    {
+     "t": 0,
+     "op": "submit",
+     "lvl": "i",
+     "bytes": 299,
+     "n": 5
+    },
+    {
+     "t": 10000,
+     "op": "tick"
+    },
+    {
+     "t": 29999,
+     "op": "tick"
+    },
+    {
+     "t": 30000,
+     "op": "tick"
+    },
+    {
+     "t": 30100,
+     "op": "response",
+     "sink": "sentry",
+     "status": 200
+    },
+    {
+     "t": 60000,
+     "op": "tick"
+    }
+   ],
+   "expect": [
+    {
+     "t": 30000,
+     "out": "send",
+     "sink": "sentry",
+     "first": 1,
+     "count": 5,
+     "bytes": 1500
+    },
+    {
+     "t": 30100,
+     "out": "ok",
+     "sink": "sentry",
+     "count": 5
+    }
+   ]
+  },
+  {
+   "name": "full batch by count, then pacing",
+   "sinks": [
+    "sentry"
+   ],
+   "sharing": "on",
+   "steps": [
+    {
+     "t": 0,
+     "op": "submit",
+     "lvl": "i",
+     "bytes": 99,
+     "n": 250
+    },
+    {
+     "t": 1,
+     "op": "tick"
+    },
+    {
+     "t": 2,
+     "op": "response",
+     "sink": "sentry",
+     "status": 200
+    },
+    {
+     "t": 5000,
+     "op": "tick"
+    },
+    {
+     "t": 10001,
+     "op": "tick"
+    },
+    {
+     "t": 30000,
+     "op": "tick"
+    }
+   ],
+   "expect": [
+    {
+     "t": 1,
+     "out": "send",
+     "sink": "sentry",
+     "first": 1,
+     "count": 200,
+     "bytes": 20000
+    },
+    {
+     "t": 2,
+     "out": "ok",
+     "sink": "sentry",
+     "count": 200
+    },
+    {
+     "t": 30000,
+     "out": "send",
+     "sink": "sentry",
+     "first": 201,
+     "count": 50,
+     "bytes": 5000
+    }
+   ]
+  },
+  {
+   "name": "full batch by bytes",
+   "sinks": [
+    "sentry"
+   ],
+   "sharing": "on",
+   "steps": [
+    {
+     "t": 0,
+     "op": "submit",
+     "lvl": "i",
+     "bytes": 4000,
+     "n": 70
+    },
+    {
+     "t": 1,
+     "op": "tick"
+    },
+    {
+     "t": 50,
+     "op": "response",
+     "sink": "sentry",
+     "status": 204
+    },
+    {
+     "t": 10001,
+     "op": "tick"
+    },
+    {
+     "t": 30000,
+     "op": "tick"
+    }
+   ],
+   "expect": [
+    {
+     "t": 1,
+     "out": "send",
+     "sink": "sentry",
+     "first": 1,
+     "count": 65,
+     "bytes": 260065
+    },
+    {
+     "t": 50,
+     "out": "ok",
+     "sink": "sentry",
+     "count": 65
+    },
+    {
+     "t": 30000,
+     "out": "send",
+     "sink": "sentry",
+     "first": 66,
+     "count": 5,
+     "bytes": 20005
+    }
+   ]
+  },
+  {
+   "name": "backoff with jitter grows to the cap",
+   "sinks": [
+    "sentry"
+   ],
+   "sharing": "on",
+   "rand": [
+    0.5,
+    0.0,
+    0.75,
+    0.5,
+    0.25,
+    0.5,
+    0.5,
+    0.5,
+    0.5,
+    0.999
+   ],
+   "steps": [
+    {
+     "t": 0,
+     "op": "submit",
+     "lvl": "i",
+     "bytes": 99,
+     "n": 1
+    },
+    {
+     "t": 30000,
+     "op": "tick"
+    },
+    {
+     "t": 30010,
+     "op": "network_error",
+     "sink": "sentry"
+    },
+    {
+     "t": 40000,
+     "op": "tick"
+    },
+    {
+     "t": 40010,
+     "op": "network_error",
+     "sink": "sentry"
+    },
+    {
+     "t": 50000,
+     "op": "tick"
+    },
+    {
+     "t": 50010,
+     "op": "network_error",
+     "sink": "sentry"
+    },
+    {
+     "t": 67510,
+     "op": "tick"
+    },
+    {
+     "t": 67520,
+     "op": "network_error",
+     "sink": "sentry"
+    },
+    {
+     "t": 97520,
+     "op": "tick"
+    },
+    {
+     "t": 97530,
+     "op": "network_error",
+     "sink": "sentry"
+    },
+    {
+     "t": 147530,
+     "op": "tick"
+    },
+    {
+     "t": 147540,
+     "op": "network_error",
+     "sink": "sentry"
+    },
+    {
+     "t": 267540,
+     "op": "tick"
+    },
+    {
+     "t": 267550,
+     "op": "network_error",
+     "sink": "sentry"
+    },
+    {
+     "t": 507550,
+     "op": "tick"
+    },
+    {
+     "t": 507560,
+     "op": "network_error",
+     "sink": "sentry"
+    },
+    {
+     "t": 987560,
+     "op": "tick"
+    },
+    {
+     "t": 987570,
+     "op": "network_error",
+     "sink": "sentry"
+    },
+    {
+     "t": 1662570,
+     "op": "tick"
+    },
+    {
+     "t": 1662580,
+     "op": "network_error",
+     "sink": "sentry"
+    },
+    {
+     "t": 2562130,
+     "op": "tick"
+    },
+    {
+     "t": 2562140,
+     "op": "response",
+     "sink": "sentry",
+     "status": 200
+    }
+   ],
+   "expect": [
+    {
+     "t": 30000,
+     "out": "send",
+     "sink": "sentry",
+     "first": 1,
+     "count": 1,
+     "bytes": 100
+    },
+    {
+     "t": 30010,
+     "out": "retry_at",
+     "sink": "sentry",
+     "attempt": 1,
+     "at": 40000
+    },
+    {
+     "t": 40000,
+     "out": "send",
+     "sink": "sentry",
+     "first": 1,
+     "count": 1,
+     "bytes": 100
+    },
+    {
+     "t": 40010,
+     "out": "retry_at",
+     "sink": "sentry",
+     "attempt": 2,
+     "at": 50000
+    },
+    {
+     "t": 50000,
+     "out": "send",
+     "sink": "sentry",
+     "first": 1,
+     "count": 1,
+     "bytes": 100
+    },
+    {
+     "t": 50010,
+     "out": "retry_at",
+     "sink": "sentry",
+     "attempt": 3,
+     "at": 67510
+    },
+    {
+     "t": 67510,
+     "out": "send",
+     "sink": "sentry",
+     "first": 1,
+     "count": 1,
+     "bytes": 100
+    },
+    {
+     "t": 67520,
+     "out": "retry_at",
+     "sink": "sentry",
+     "attempt": 4,
+     "at": 97520
+    },
+    {
+     "t": 97520,
+     "out": "send",
+     "sink": "sentry",
+     "first": 1,
+     "count": 1,
+     "bytes": 100
+    },
+    {
+     "t": 97530,
+     "out": "retry_at",
+     "sink": "sentry",
+     "attempt": 5,
+     "at": 147530
+    },
+    {
+     "t": 147530,
+     "out": "send",
+     "sink": "sentry",
+     "first": 1,
+     "count": 1,
+     "bytes": 100
+    },
+    {
+     "t": 147540,
+     "out": "retry_at",
+     "sink": "sentry",
+     "attempt": 6,
+     "at": 267540
+    },
+    {
+     "t": 267540,
+     "out": "send",
+     "sink": "sentry",
+     "first": 1,
+     "count": 1,
+     "bytes": 100
+    },
+    {
+     "t": 267550,
+     "out": "retry_at",
+     "sink": "sentry",
+     "attempt": 7,
+     "at": 507550
+    },
+    {
+     "t": 507550,
+     "out": "send",
+     "sink": "sentry",
+     "first": 1,
+     "count": 1,
+     "bytes": 100
+    },
+    {
+     "t": 507560,
+     "out": "retry_at",
+     "sink": "sentry",
+     "attempt": 8,
+     "at": 987560
+    },
+    {
+     "t": 987560,
+     "out": "send",
+     "sink": "sentry",
+     "first": 1,
+     "count": 1,
+     "bytes": 100
+    },
+    {
+     "t": 987570,
+     "out": "retry_at",
+     "sink": "sentry",
+     "attempt": 9,
+     "at": 1662570
+    },
+    {
+     "t": 1662570,
+     "out": "send",
+     "sink": "sentry",
+     "first": 1,
+     "count": 1,
+     "bytes": 100
+    },
+    {
+     "t": 1662580,
+     "out": "retry_at",
+     "sink": "sentry",
+     "attempt": 10,
+     "at": 2562130
+    },
+    {
+     "t": 2562130,
+     "out": "send",
+     "sink": "sentry",
+     "first": 1,
+     "count": 1,
+     "bytes": 100
+    },
+    {
+     "t": 2562140,
+     "out": "ok",
+     "sink": "sentry",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "name": "retry-after seconds on 429",
+   "sinks": [
+    "sentry"
+   ],
+   "sharing": "on",
+   "steps": [
+    {
+     "t": 0,
+     "op": "submit",
+     "lvl": "i",
+     "bytes": 99,
+     "n": 1
+    },
+    {
+     "t": 30000,
+     "op": "tick"
+    },
+    {
+     "t": 30100,
+     "op": "response",
+     "sink": "sentry",
+     "status": 429,
+     "retry_after": "120"
+    },
+    {
+     "t": 150099,
+     "op": "tick"
+    },
+    {
+     "t": 150100,
+     "op": "tick"
+    }
+   ],
+   "expect": [
+    {
+     "t": 30000,
+     "out": "send",
+     "sink": "sentry",
+     "first": 1,
+     "count": 1,
+     "bytes": 100
+    },
+    {
+     "t": 30100,
+     "out": "retry_at",
+     "sink": "sentry",
+     "attempt": 1,
+     "at": 150100
+    },
+    {
+     "t": 150100,
+     "out": "send",
+     "sink": "sentry",
+     "first": 1,
+     "count": 1,
+     "bytes": 100
+    }
+   ]
+  },
+  {
+   "name": "retry-after http date on 503",
+   "sinks": [
+    "sentry"
+   ],
+   "sharing": "on",
+   "steps": [
+    {
+     "t": 1700000000000,
+     "op": "submit",
+     "lvl": "i",
+     "bytes": 99,
+     "n": 1
+    },
+    {
+     "t": 1700000030000,
+     "op": "tick"
+    },
+    {
+     "t": 1700000030000,
+     "op": "response",
+     "sink": "sentry",
+     "status": 503,
+     "retry_after": "Tue, 14 Nov 2023 22:14:20 GMT"
+    },
+    {
+     "t": 1700000060000,
+     "op": "tick"
+    }
+   ],
+   "expect": [
+    {
+     "t": 1700000030000,
+     "out": "send",
+     "sink": "sentry",
+     "first": 1,
+     "count": 1,
+     "bytes": 100
+    },
+    {
+     "t": 1700000030000,
+     "out": "retry_at",
+     "sink": "sentry",
+     "attempt": 1,
+     "at": 1700000060000
+    },
+    {
+     "t": 1700000060000,
+     "out": "send",
+     "sink": "sentry",
+     "first": 1,
+     "count": 1,
+     "bytes": 100
+    }
+   ]
+  },
+  {
+   "name": "retry-after date in the past waits for pacing only",
+   "sinks": [
+    "sentry"
+   ],
+   "sharing": "on",
+   "steps": [
+    {
+     "t": 1700000000000,
+     "op": "submit",
+     "lvl": "i",
+     "bytes": 99,
+     "n": 1
+    },
+    {
+     "t": 1700000030000,
+     "op": "tick"
+    },
+    {
+     "t": 1700000031000,
+     "op": "response",
+     "sink": "sentry",
+     "status": 503,
+     "retry_after": "Tue, 14 Nov 2023 22:00:00 GMT"
+    }
+   ],
+   "expect": [
+    {
+     "t": 1700000030000,
+     "out": "send",
+     "sink": "sentry",
+     "first": 1,
+     "count": 1,
+     "bytes": 100
+    },
+    {
+     "t": 1700000031000,
+     "out": "retry_at",
+     "sink": "sentry",
+     "attempt": 1,
+     "at": 1700000040000
+    }
+   ]
+  },
+  {
+   "name": "retry-after is ignored on 500",
+   "sinks": [
+    "sentry"
+   ],
+   "sharing": "on",
+   "rand": [
+    0.5
+   ],
+   "steps": [
+    {
+     "t": 0,
+     "op": "submit",
+     "lvl": "i",
+     "bytes": 99,
+     "n": 1
+    },
+    {
+     "t": 30000,
+     "op": "tick"
+    },
+    {
+     "t": 30100,
+     "op": "response",
+     "sink": "sentry",
+     "status": 500,
+     "retry_after": "1"
+    }
+   ],
+   "expect": [
+    {
+     "t": 30000,
+     "out": "send",
+     "sink": "sentry",
+     "first": 1,
+     "count": 1,
+     "bytes": 100
+    },
+    {
+     "t": 30100,
+     "out": "retry_at",
+     "sink": "sentry",
+     "attempt": 1,
+     "at": 40000
+    }
+   ]
+  },
+  {
+   "name": "unreadable retry-after falls back to the backoff",
+   "sinks": [
+    "sentry"
+   ],
+   "sharing": "on",
+   "rand": [
+    0.0,
+    0.0,
+    0.0,
+    0.0
+   ],
+   "steps": [
+    {
+     "t": 0,
+     "op": "submit",
+     "lvl": "i",
+     "bytes": 99,
+     "n": 1
+    },
+    {
+     "t": 30000,
+     "op": "tick"
+    },
+    {
+     "t": 30100,
+     "op": "response",
+     "sink": "sentry",
+     "status": 429,
+     "retry_after": "soon"
+    },
+    {
+     "t": 40000,
+     "op": "tick"
+    },
+    {
+     "t": 40001,
+     "op": "response",
+     "sink": "sentry",
+     "status": 503,
+     "retry_after": "-5"
+    },
+    {
+     "t": 50000,
+     "op": "tick"
+    },
+    {
+     "t": 50001,
+     "op": "response",
+     "sink": "sentry",
+     "status": 503,
+     "retry_after": "Tuesday, 14-Nov-23 22:14:20 GMT"
+    },
+    {
+     "t": 70001,
+     "op": "tick"
+    },
+    {
+     "t": 70002,
+     "op": "response",
+     "sink": "sentry",
+     "status": 503,
+     "retry_after": "Mon, 31 Feb 2026 00:00:00 GMT"
+    }
+   ],
+   "expect": [
+    {
+     "t": 30000,
+     "out": "send",
+     "sink": "sentry",
+     "first": 1,
+     "count": 1,
+     "bytes": 100
+    },
+    {
+     "t": 30100,
+     "out": "retry_at",
+     "sink": "sentry",
+     "attempt": 1,
+     "at": 40000
+    },
+    {
+     "t": 40000,
+     "out": "send",
+     "sink": "sentry",
+     "first": 1,
+     "count": 1,
+     "bytes": 100
+    },
+    {
+     "t": 40001,
+     "out": "retry_at",
+     "sink": "sentry",
+     "attempt": 2,
+     "at": 50000
+    },
+    {
+     "t": 50000,
+     "out": "send",
+     "sink": "sentry",
+     "first": 1,
+     "count": 1,
+     "bytes": 100
+    },
+    {
+     "t": 50001,
+     "out": "retry_at",
+     "sink": "sentry",
+     "attempt": 3,
+     "at": 60001
+    },
+    {
+     "t": 70001,
+     "out": "send",
+     "sink": "sentry",
+     "first": 1,
+     "count": 1,
+     "bytes": 100
+    },
+    {
+     "t": 70002,
+     "out": "retry_at",
+     "sink": "sentry",
+     "attempt": 4,
+     "at": 90002
+    }
+   ]
+  },
+  {
+   "name": "retry-after is capped at one hour",
+   "sinks": [
+    "sentry"
+   ],
+   "sharing": "on",
+   "steps": [
+    {
+     "t": 0,
+     "op": "submit",
+     "lvl": "i",
+     "bytes": 99,
+     "n": 1
+    },
+    {
+     "t": 30000,
+     "op": "tick"
+    },
+    {
+     "t": 30000,
+     "op": "response",
+     "sink": "sentry",
+     "status": 429,
+     "retry_after": "99999"
+    },
+    {
+     "t": 40000,
+     "op": "tick"
+    }
+   ],
+   "expect": [
+    {
+     "t": 30000,
+     "out": "send",
+     "sink": "sentry",
+     "first": 1,
+     "count": 1,
+     "bytes": 100
+    },
+    {
+     "t": 30000,
+     "out": "retry_at",
+     "sink": "sentry",
+     "attempt": 1,
+     "at": 3630000
+    }
+   ]
+  },
+  {
+   "name": "4xx rejects and drops the batch",
+   "sinks": [
+    "sentry"
+   ],
+   "sharing": "on",
+   "steps": [
+    {
+     "t": 0,
+     "op": "submit",
+     "lvl": "i",
+     "bytes": 99,
+     "n": 3
+    },
+    {
+     "t": 30000,
+     "op": "tick"
+    },
+    {
+     "t": 30100,
+     "op": "response",
+     "sink": "sentry",
+     "status": 400
+    },
+    {
+     "t": 70000,
+     "op": "tick"
+    },
+    {
+     "t": 70000,
+     "op": "submit",
+     "lvl": "i",
+     "bytes": 99,
+     "n": 1
+    },
+    {
+     "t": 100000,
+     "op": "tick"
+    },
+    {
+     "t": 100001,
+     "op": "response",
+     "sink": "sentry",
+     "status": 413
+    }
+   ],
+   "expect": [
+    {
+     "t": 30000,
+     "out": "send",
+     "sink": "sentry",
+     "first": 1,
+     "count": 3,
+     "bytes": 300
+    },
+    {
+     "t": 30100,
+     "out": "drop",
+     "sink": "sentry",
+     "reason": "rejected",
+     "count": 3
+    },
+    {
+     "t": 100000,
+     "out": "send",
+     "sink": "sentry",
+     "first": 4,
+     "count": 1,
+     "bytes": 100
+    },
+    {
+     "t": 100001,
+     "out": "drop",
+     "sink": "sentry",
+     "reason": "rejected",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "name": "408 retries",
+   "sinks": [
+    "sentry"
+   ],
+   "sharing": "on",
+   "rand": [
+    0.5
+   ],
+   "steps": [
+    {
+     "t": 0,
+     "op": "submit",
+     "lvl": "i",
+     "bytes": 99,
+     "n": 1
+    },
+    {
+     "t": 30000,
+     "op": "tick"
+    },
+    {
+     "t": 30100,
+     "op": "response",
+     "sink": "sentry",
+     "status": 408
+    },
+    {
+     "t": 40000,
+     "op": "tick"
+    },
+    {
+     "t": 40001,
+     "op": "response",
+     "sink": "sentry",
+     "status": 201
+    }
+   ],
+   "expect": [
+    {
+     "t": 30000,
+     "out": "send",
+     "sink": "sentry",
+     "first": 1,
+     "count": 1,
+     "bytes": 100
+    },
+    {
+     "t": 30100,
+     "out": "retry_at",
+     "sink": "sentry",
+     "attempt": 1,
+     "at": 40000
+    },
+    {
+     "t": 40000,
+     "out": "send",
+     "sink": "sentry",
+     "first": 1,
+     "count": 1,
+     "bytes": 100
+    },
+    {
+     "t": 40001,
+     "out": "ok",
+     "sink": "sentry",
+     "count": 1
+    }
+   ]
+  },
+  {
+   "name": "flying uploads errors only",
+   "sinks": [
+    "sentry"
+   ],
+   "sharing": "on",
+   "steps": [
+    {
+     "t": 0,
+     "op": "flying",
+     "on": true
+    },
+    {
+     "t": 0,
+     "op": "submit",
+     "lvl": "i",
+     "bytes": 99,
+     "n": 3
+    },
+    {
+     "t": 0,
+     "op": "submit",
+     "lvl": "e",
+     "bytes": 99,
+     "n": 2
+    },
+    {
+     "t": 0,
+     "op": "submit",
+     "lvl": "d",
+     "bytes": 99,
+     "n": 1
+    },
+    {
+     "t": 30000,
+     "op": "tick"
+    },
+    {
+     "t": 30001,
+     "op": "response",
+     "sink": "sentry",
+     "status": 200
+    },
+    {
+     "t": 60000,
+     "op": "tick"
+    },
+    {
+     "t": 70000,
+     "op": "flying",
+     "on": false
+    },
+    {
+     "t": 70000,
+     "op": "tick"
+    },
+    {
+     "t": 70001,
+     "op": "response",
+     "sink": "sentry",
+     "status": 200
+    }
+   ],
+   "expect": [
+    {
+     "t": 30000,
+     "out": "send",
+     "sink": "sentry",
+     "first": 4,
+     "count": 2,
+     "bytes": 200
+    },
+    {
+     "t": 30001,
+     "out": "ok",
+     "sink": "sentry",
+     "count": 2
+    },
+    {
+     "t": 70000,
+     "out": "send",
+     "sink": "sentry",
+     "first": 1,
+     "count": 4,
+     "bytes": 400
+    },
+    {
+     "t": 70001,
+     "out": "ok",
+     "sink": "sentry",
+     "count": 4
+    }
+   ]
+  },
+  {
+   "name": "opt-out cancels, purges and disables",
+   "sinks": [
+    "sentry",
+    "grafana"
+   ],
+   "sharing": "on",
+   "steps": [
+    {
+     "t": 0,
+     "op": "submit",
+     "lvl": "i",
+     "bytes": 99,
+     "n": 10
+    },
+    {
+     "t": 30000,
+     "op": "tick"
+    },
+    {
+     "t": 30001,
+     "op": "response",
+     "sink": "grafana",
+     "status": 200
+    },
+    {
+     "t": 30002,
+     "op": "submit",
+     "lvl": "i",
+     "bytes": 99,
+     "n": 2
+    },
+    {
+     "t": 30005,
+     "op": "share",
+     "on": false
+    },
+    {
+     "t": 31000,
+     "op": "submit",
+     "lvl": "i",
+     "bytes": 99,
+     "n": 5
+    },
+    {
+     "t": 70000,
+     "op": "tick"
+    },
+    {
+     "t": 100000,
+     "op": "tick"
+    }
+   ],
+   "expect": [
+    {
+     "t": 30000,
+     "out": "send",
+     "sink": "sentry",
+     "first": 1,
+     "count": 10,
+     "bytes": 1000
+    },
+    {
+     "t": 30000,
+     "out": "send",
+     "sink": "grafana",
+     "first": 1,
+     "count": 10,
+     "bytes": 1000
+    },
+    {
+     "t": 30001,
+     "out": "ok",
+     "sink": "grafana",
+     "count": 10
+    },
+    {
+     "t": 30005,
+     "out": "cancel",
+     "sink": "sentry"
+    },
+    {
+     "t": 30005,
+     "out": "purge",
+     "sink": "sentry",
+     "records": 12
+    },
+    {
+     "t": 30005,
+     "out": "disable",
+     "sink": "sentry",
+     "purge": true
+    },
+    {
+     "t": 30005,
+     "out": "purge",
+     "sink": "grafana",
+     "records": 2
+    },
+    {
+     "t": 30005,
+     "out": "disable",
+     "sink": "grafana",
+     "purge": true
+    }
+   ]
+  },
+  {
+   "name": "nothing queued before the answer",
+   "sinks": [
+    "sentry"
+   ],
+   "sharing": "pending",
+   "steps": [
+    {
+     "t": 0,
+     "op": "submit",
+     "lvl": "i",
+     "bytes": 99,
+     "n": 5
+    },
+    {
+     "t": 1000,
+     "op": "share",
+     "on": true
+    },
+    {
+     "t": 1000,
+     "op": "submit",
+     "lvl": "i",
+     "bytes": 99,
+     "n": 2
+    },
+    {
+     "t": 30000,
+     "op": "tick"
+    },
+    {
+     "t": 31000,
+     "op": "tick"
+    }
+   ],
+   "expect": [
+    {
+     "t": 1000,
+     "out": "enable",
+     "sink": "sentry"
+    },
+    {
+     "t": 31000,
+     "out": "send",
+     "sink": "sentry",
+     "first": 6,
+     "count": 2,
+     "bytes": 200
+    }
+   ]
+  },
+  {
+   "name": "declining at the prompt sends nothing",
+   "sinks": [
+    "sentry"
+   ],
+   "sharing": "pending",
+   "steps": [
+    {
+     "t": 0,
+     "op": "submit",
+     "lvl": "i",
+     "bytes": 99,
+     "n": 5
+    },
+    {
+     "t": 1000,
+     "op": "share",
+     "on": false
+    },
+    {
+     "t": 2000,
+     "op": "submit",
+     "lvl": "i",
+     "bytes": 99,
+     "n": 5
+    },
+    {
+     "t": 40000,
+     "op": "tick"
+    }
+   ],
+   "expect": [
+    {
+     "t": 1000,
+     "out": "purge",
+     "sink": "sentry",
+     "records": 0
+    },
+    {
+     "t": 1000,
+     "out": "disable",
+     "sink": "sentry",
+     "purge": true
+    }
+   ]
+  },
+  {
+   "name": "opting back in uploads only new records",
+   "sinks": [
+    "sentry"
+   ],
+   "sharing": "off",
+   "steps": [
+    {
+     "t": 0,
+     "op": "submit",
+     "lvl": "i",
+     "bytes": 99,
+     "n": 4
+    },
+    {
+     "t": 1000,
+     "op": "share",
+     "on": true
+    },
+    {
+     "t": 1000,
+     "op": "submit",
+     "lvl": "i",
+     "bytes": 99,
+     "n": 1
+    },
+    {
+     "t": 31000,
+     "op": "tick"
+    }
+   ],
+   "expect": [
+    {
+     "t": 1000,
+     "out": "enable",
+     "sink": "sentry"
+    },
+    {
+     "t": 31000,
+     "out": "send",
+     "sink": "sentry",
+     "first": 5,
+     "count": 1,
+     "bytes": 100
+    }
+   ]
+  },
+  {
+   "name": "sinks are independent",
+   "sinks": [
+    "sentry",
+    "grafana"
+   ],
+   "sharing": "on",
+   "steps": [
+    {
+     "t": 0,
+     "op": "submit",
+     "lvl": "i",
+     "bytes": 99,
+     "n": 3
+    },
+    {
+     "t": 30000,
+     "op": "tick"
+    },
+    {
+     "t": 30010,
+     "op": "response",
+     "sink": "sentry",
+     "status": 200
+    },
+    {
+     "t": 30020,
+     "op": "response",
+     "sink": "grafana",
+     "status": 503,
+     "retry_after": "30"
+    },
+    {
+     "t": 40000,
+     "op": "submit",
+     "lvl": "i",
+     "bytes": 99,
+     "n": 1
+    },
+    {
+     "t": 59000,
+     "op": "tick"
+    },
+    {
+     "t": 60020,
+     "op": "tick"
+    },
+    {
+     "t": 70000,
+     "op": "tick"
+    }
+   ],
+   "expect": [
+    {
+     "t": 30000,
+     "out": "send",
+     "sink": "sentry",
+     "first": 1,
+     "count": 3,
+     "bytes": 300
+    },
+    {
+     "t": 30000,
+     "out": "send",
+     "sink": "grafana",
+     "first": 1,
+     "count": 3,
+     "bytes": 300
+    },
+    {
+     "t": 30010,
+     "out": "ok",
+     "sink": "sentry",
+     "count": 3
+    },
+    {
+     "t": 30020,
+     "out": "retry_at",
+     "sink": "grafana",
+     "attempt": 1,
+     "at": 60020
+    },
+    {
+     "t": 60020,
+     "out": "send",
+     "sink": "grafana",
+     "first": 1,
+     "count": 4,
+     "bytes": 400
+    },
+    {
+     "t": 70000,
+     "out": "send",
+     "sink": "sentry",
+     "first": 4,
+     "count": 1,
+     "bytes": 100
+    }
+   ]
+  },
+  {
+   "name": "daily cap holds until the next utc day",
+   "sinks": [
+    "sentry"
+   ],
+   "sharing": "on",
+   "constants": {
+    "daily_upload_cap_bytes": 1000
+   },
+   "steps": [
+    {
+     "t": 0,
+     "op": "submit",
+     "lvl": "i",
+     "bytes": 99,
+     "n": 10
+    },
+    {
+     "t": 30000,
+     "op": "tick"
+    },
+    {
+     "t": 30001,
+     "op": "response",
+     "sink": "sentry",
+     "status": 200
+    },
+    {
+     "t": 40000,
+     "op": "submit",
+     "lvl": "i",
+     "bytes": 99,
+     "n": 5
+    },
+    {
+     "t": 70001,
+     "op": "tick"
+    },
+    {
+     "t": 86399999,
+     "op": "tick"
+    },
+    {
+     "t": 86400000,
+     "op": "tick"
+    }
+   ],
+   "expect": [
+    {
+     "t": 30000,
+     "out": "send",
+     "sink": "sentry",
+     "first": 1,
+     "count": 10,
+     "bytes": 1000
+    },
+    {
+     "t": 30001,
+     "out": "ok",
+     "sink": "sentry",
+     "count": 10
+    },
+    {
+     "t": 86400000,
+     "out": "send",
+     "sink": "sentry",
+     "first": 11,
+     "count": 5,
+     "bytes": 500
+    }
+   ]
+  },
+  {
+   "name": "queue ring evicts the oldest records not in flight",
+   "sinks": [
+    "sentry"
+   ],
+   "sharing": "on",
+   "constants": {
+    "upload_queue_bytes": 1000
+   },
+   "steps": [
+    {
+     "t": 0,
+     "op": "submit",
+     "lvl": "i",
+     "bytes": 99,
+     "n": 12
+    },
+    {
+     "t": 30000,
+     "op": "tick"
+    },
+    {
+     "t": 30001,
+     "op": "submit",
+     "lvl": "i",
+     "bytes": 99,
+     "n": 3
+    },
+    {
+     "t": 30002,
+     "op": "response",
+     "sink": "sentry",
+     "status": 200
+    },
+    {
+     "t": 60001,
+     "op": "tick"
+    }
+   ],
+   "expect": [
+    {
+     "t": 0,
+     "out": "drop",
+     "sink": "sentry",
+     "reason": "evicted",
+     "count": 2
+    },
+    {
+     "t": 30000,
+     "out": "send",
+     "sink": "sentry",
+     "first": 3,
+     "count": 10,
+     "bytes": 1000
+    },
+    {
+     "t": 30001,
+     "out": "drop",
+     "sink": "sentry",
+     "reason": "evicted",
+     "count": 3
+    },
+    {
+     "t": 30002,
+     "out": "ok",
+     "sink": "sentry",
+     "count": 10
+    }
+   ]
+  }
+ ]
+}

@@ -1,5 +1,6 @@
 package com.flightrisk.app.ui.settings
 
+import com.flightrisk.app.ui.exposeTestTagsAsResourceIds
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -19,6 +20,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -87,6 +89,7 @@ fun PrivacyDataSection(
                     record = it
                     prefs.recordSearchVideo = it
                 },
+                modifier = Modifier.testTag("settings.privacy.recordVideo"),
             )
         }
         Text(
@@ -100,7 +103,7 @@ fun PrivacyDataSection(
         OutlinedButton(
             onClick = { confirming = true },
             enabled = !searchActive && !busy,
-            modifier = Modifier.fillMaxWidth().sizeIn(minHeight = 48.dp),
+            modifier = Modifier.fillMaxWidth().sizeIn(minHeight = 48.dp).testTag("settings.privacy.delete"),
         ) {
             Text(PrivacySettingsText.DELETE_TITLE)
         }
@@ -113,17 +116,19 @@ fun PrivacyDataSection(
         }
         message?.let {
             Spacer(modifier = Modifier.height(8.dp))
-            Text(text = it, style = MaterialTheme.typography.bodyMedium)
+            Text(text = it, style = MaterialTheme.typography.bodyMedium, modifier = Modifier.testTag("settings.privacy.message"))
         }
     }
 
     if (confirming) {
         AlertDialog(
+            modifier = Modifier.exposeTestTagsAsResourceIds().testTag("settings.privacy.deleteDialog"),
             onDismissRequest = { confirming = false },
             title = { Text(PrivacySettingsText.DELETE_CONFIRM_TITLE) },
             text = { Text(PrivacySettingsText.DELETE_CONFIRM_BODY) },
             confirmButton = {
                 TextButton(
+                    modifier = Modifier.testTag("settings.privacy.deleteConfirm"),
                     onClick = {
                         confirming = false
                         busy = true
@@ -131,10 +136,7 @@ fun PrivacyDataSection(
                             message = try {
                                 val result = SavedDataEraser(
                                     SessionRepository(context),
-                                    listOf(
-                                        File(context.filesDir, "recordings"),
-                                        File(context.filesDir, "snapshots"),
-                                    ),
+                                    SavedDataEraser.directoriesIn(context.filesDir),
                                 ).eraseAll()
                                 PrivacySettingsText.deleteResult(result)
                             } catch (e: CancellationException) {
@@ -148,7 +150,10 @@ fun PrivacyDataSection(
                 ) { Text(PrivacySettingsText.DELETE_CONFIRM_BUTTON) }
             },
             dismissButton = {
-                TextButton(onClick = { confirming = false }) { Text(PrivacySettingsText.DELETE_CANCEL_BUTTON) }
+                TextButton(
+                    onClick = { confirming = false },
+                    modifier = Modifier.testTag("settings.privacy.deleteCancel"),
+                ) { Text(PrivacySettingsText.DELETE_CANCEL_BUTTON) }
             },
         )
     }
