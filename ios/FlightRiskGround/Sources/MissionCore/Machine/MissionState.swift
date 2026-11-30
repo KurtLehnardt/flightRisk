@@ -11,6 +11,8 @@ public struct MissionDrone: Equatable, Sendable {
     public let hasControlLink: Bool
     /// The merged telemetry.
     public internal(set) var snapshot: TelemetrySnapshot
+    /// The problem codes of its last preflight.
+    public internal(set) var problems: [String]
     /// Its part of the current plan, or nil when it is not planned.
     public internal(set) var plan: PlanInputDrone?
     /// Its `Upload` or `Lanes` succeeded in this flight.
@@ -31,6 +33,7 @@ public struct MissionDrone: Equatable, Sendable {
         linkUp = true
         hasControlLink = true
         snapshot = TelemetrySnapshot()
+        problems = []
         plan = nil
         uploaded = false
         takeoffSent = false
@@ -54,7 +57,7 @@ public struct MissionState: Equatable, Sendable {
     /// The time of the last `Takeoff` of this flight.
     public internal(set) var lastTakeoffMs: Int64?
 
-    init() {
+    public init() {
         phase = .idle
         drones = []
         plan = nil

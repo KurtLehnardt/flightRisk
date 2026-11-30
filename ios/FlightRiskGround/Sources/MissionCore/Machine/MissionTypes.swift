@@ -163,24 +163,25 @@ public struct LinkKind: Hashable, Sendable {
 }
 
 /// What the planner hands an adapter for one drone: MAVLink mission items or Tello moves. The reducer never reads it;
-/// it passes it unchanged in `Upload` or `Lanes`. Arrays of equatable, sendable elements conform.
-public protocol PlanRoutePayload: Sendable {
-    func isSameRoute(as other: any PlanRoutePayload) -> Bool
+/// it passes it unchanged in `Upload` or `Lanes`. The planner's `DronePlan` conforms, and so do string arrays (the case files
+/// and tests build empty routes with them). It matches the Kotlin `DroneRoute` marker interface.
+public protocol DroneRoute: Sendable {
+    func isSameRoute(as other: any DroneRoute) -> Bool
 }
 
-extension PlanRoutePayload where Self: Equatable {
-    public func isSameRoute(as other: any PlanRoutePayload) -> Bool {
+extension DroneRoute where Self: Equatable {
+    public func isSameRoute(as other: any DroneRoute) -> Bool {
         (other as? Self) == self
     }
 }
 
-extension Array: PlanRoutePayload where Element: Equatable & Sendable {}
+extension Array: DroneRoute where Element == String {}
 
 /// A drone's planned route, carried opaquely through the reducer.
 public struct PlanRoute: Equatable, Sendable {
-    public let payload: any PlanRoutePayload
+    public let payload: any DroneRoute
 
-    public init(_ payload: any PlanRoutePayload) {
+    public init(_ payload: any DroneRoute) {
         self.payload = payload
     }
 
@@ -409,3 +410,5 @@ public enum Command: Equatable, Sendable {
         }
     }
 }
+
+extension DronePlan: DroneRoute {}

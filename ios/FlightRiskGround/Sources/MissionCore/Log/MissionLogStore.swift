@@ -14,6 +14,10 @@ public struct MissionLogFileInfo: Equatable, Sendable {
     }
 }
 
+public enum MissionLogError: Error, Equatable {
+    case notAUuid(String)
+}
+
 public enum MissionLogRetention {
     /// The names of the files to delete when a new mission's file is created (the new one included in `files`): all
     /// files beyond the newest `keep`, ordered by the `t` of their first line and then by name. Sorted by name.
@@ -47,9 +51,17 @@ public final class MissionLogStore {
     /// The log of one mission. Its file is created by the first appended line; reopening an existing mission
     /// continues its `seq`.
     public func log(mission: String) throws -> MissionLogFile {
+        guard Self.isMissionId(mission) else { throw MissionLogError.notAUuid(mission) }
         let url = fileURL(mission: mission)
-        let lines = (try? Data(contentsOf: url)).map { $0.reduce(0) { $1 == 0x0A ? $0 + 1 : $0 } } ?? 0
+        var lines = 0
+        if let data = try? Data(contentsOf: url) { lines = data.filter { $0 == 0x0A }.count }
         return MissionLogFile(store: self, url: url, writer: MissionLogWriter(mission: mission, nextSeq: lines))
+    }
+
+    /// A mission id is a UUID, so it cannot name a path outside the `missions` directory.
+    static func isMissionId(_ text: String) -> Bool {
+        text.range(of: "^[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}$",
+                   options: .regularExpression) != nil
     }
 
     public func fileURL(mission: String) -> URL {
