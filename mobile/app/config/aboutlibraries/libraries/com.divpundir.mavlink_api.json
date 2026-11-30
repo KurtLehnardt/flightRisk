@@ -1,0 +1,13 @@
+{
+  "uniqueId": "com.divpundir.mavlink:api",
+  "name": "mavlink-kotlin (api)",
+  "website": "https://github.com/divyanshupundir/mavlink-kotlin",
+  "developers": [
+    {
+      "name": "Divyanshu Pundir"
+    }
+  ],
+  "licenses": [
+    "Apache-2.0"
+  ]
+}

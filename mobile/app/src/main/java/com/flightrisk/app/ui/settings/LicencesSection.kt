@@ -1,5 +1,6 @@
 package com.flightrisk.app.ui.settings
 
+import com.flightrisk.app.ui.exposeTestTagsAsResourceIds
 import android.content.Context
 import android.util.Log
 import androidx.compose.foundation.clickable
@@ -29,6 +30,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -136,7 +138,7 @@ fun LicencesSection(modifier: Modifier = Modifier) {
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         Spacer(modifier = Modifier.height(8.dp))
-        OutlinedButton(onClick = { open = true }, modifier = Modifier.sizeIn(minHeight = 48.dp)) {
+        OutlinedButton(onClick = { open = true }, modifier = Modifier.sizeIn(minHeight = 48.dp).testTag("settings.licences.open")) {
             Text(LicencesText.OPEN)
         }
     }
@@ -152,7 +154,7 @@ fun LicencesSection(modifier: Modifier = Modifier) {
             onDismissRequest = { open = false },
             properties = DialogProperties(usePlatformDefaultWidth = false),
         ) {
-            Surface(modifier = Modifier.fillMaxSize()) {
+            Surface(modifier = Modifier.fillMaxSize().exposeTestTagsAsResourceIds().testTag("settings.licences.dialog")) {
                 Column(modifier = Modifier.systemBarsPadding().padding(16.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -165,7 +167,7 @@ fun LicencesSection(modifier: Modifier = Modifier) {
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.weight(1f).semantics { heading() },
                         )
-                        TextButton(onClick = { open = false }) { Text(LicencesText.CLOSE) }
+                        TextButton(onClick = { open = false }, modifier = Modifier.testTag("settings.licences.close")) { Text(LicencesText.CLOSE) }
                     }
                     LazyColumn(modifier = Modifier.fillMaxSize()) {
                         item {
@@ -199,6 +201,7 @@ fun LicencesSection(modifier: Modifier = Modifier) {
                             Column(
                                 modifier = Modifier
                                     .fillMaxWidth()
+                                    .testTag("settings.licences.library")
                                     .clickable { selected = library }
                                     .sizeIn(minHeight = 48.dp)
                                     .padding(vertical = 8.dp),
@@ -227,7 +230,7 @@ fun LicencesSection(modifier: Modifier = Modifier) {
             onDismissRequest = { selected = null },
             properties = DialogProperties(usePlatformDefaultWidth = false),
         ) {
-            Surface(modifier = Modifier.fillMaxSize()) {
+            Surface(modifier = Modifier.fillMaxSize().exposeTestTagsAsResourceIds().testTag("settings.licences.detail")) {
                 Column(modifier = Modifier.systemBarsPadding().padding(16.dp)) {
                     Row(
                         modifier = Modifier.fillMaxWidth(),
@@ -240,7 +243,7 @@ fun LicencesSection(modifier: Modifier = Modifier) {
                             fontWeight = FontWeight.Bold,
                             modifier = Modifier.weight(1f).semantics { heading() },
                         )
-                        TextButton(onClick = { selected = null }) { Text(LicencesText.BACK) }
+                        TextButton(onClick = { selected = null }, modifier = Modifier.testTag("settings.licences.back")) { Text(LicencesText.BACK) }
                     }
                     LazyColumn(modifier = Modifier.fillMaxSize()) {
                         item {

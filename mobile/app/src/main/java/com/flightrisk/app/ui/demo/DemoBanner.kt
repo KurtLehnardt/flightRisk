@@ -1,5 +1,6 @@
 package com.flightrisk.app.ui.demo
 
+import com.flightrisk.app.ui.exposeTestTagsAsResourceIds
 import android.graphics.Bitmap
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -158,6 +159,7 @@ fun DemoModeSection(active: Boolean, onToggle: (Boolean) -> Unit, modifier: Modi
 @Composable
 fun DemoDisconnectDialog(host: String?, onConfirm: () -> Unit, onDismiss: () -> Unit) {
     AlertDialog(
+        modifier = Modifier.exposeTestTagsAsResourceIds().testTag("demo.confirmDialog"),
         onDismissRequest = onDismiss,
         title = { Text(DemoText.CONFIRM_TITLE) },
         text = { Text(DemoText.confirmText(host)) },
@@ -170,9 +172,10 @@ fun DemoDisconnectDialog(host: String?, onConfirm: () -> Unit, onDismiss: () -> 
 @Composable
 fun DemoBlockedDialog(text: String, onDismiss: () -> Unit) {
     AlertDialog(
+        modifier = Modifier.exposeTestTagsAsResourceIds().testTag("demo.blockedDialog"),
         onDismissRequest = onDismiss,
         title = { Text(DemoText.BLOCKED_TITLE) },
         text = { Text(text) },
-        confirmButton = { TextButton(onClick = onDismiss) { Text("OK") } },
+        confirmButton = { TextButton(onClick = onDismiss, modifier = Modifier.testTag("demo.blocked.ok")) { Text("OK") } },
     )
 }

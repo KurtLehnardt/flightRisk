@@ -32,6 +32,8 @@ class CloudPathAuditTest {
             "The user's own ground station edge port (plain ws on the local network), only while the opt-in link is on",
         "com/flightrisk/app/drone/TelloConnection.kt" to "Tello drone UDP commands on its own Wi-Fi",
         "com/flightrisk/app/drone/TelloFrameSource.kt" to "Tello drone UDP video on its own Wi-Fi",
+        "com/flightrisk/app/mission/AndroidDroneNetwork.kt" to
+            "Binds drone datagram sockets to the drone's own Wi-Fi network; opens no connection itself",
     )
 
     private val networkApi = Regex(
