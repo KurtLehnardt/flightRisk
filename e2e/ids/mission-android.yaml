@@ -1,0 +1,190 @@
+# Android mission screen identifiers (phone-only plan task A2). Each id is a Compose testTag in ui/mission/.
+# The iOS task I2 carries the same ids in MissionUI; its source file is listed so both platforms resolve.
+# The cap dialog has Dismiss and Never show again only (owner rule): there is no acknowledgement control.
+ids:
+  mission.mode.phone:
+    android: true
+    ios: true
+    source:
+      - mobile/app/src/main/java/com/flightrisk/app/ui/mission/MissionScreens.kt
+      - ios/FlightRiskGround/Sources/MissionUI/Placeholder.swift
+  mission.mode.ground:
+    android: true
+    ios: true
+    source:
+      - mobile/app/src/main/java/com/flightrisk/app/ui/mission/MissionScreens.kt
+      - ios/FlightRiskGround/Sources/MissionUI/Placeholder.swift
+  mission.drones.add:
+    android: true
+    ios: true
+    source:
+      - mobile/app/src/main/java/com/flightrisk/app/ui/mission/MissionScreens.kt
+      - ios/FlightRiskGround/Sources/MissionUI/Placeholder.swift
+  mission.drones.addTello:
+    android: true
+    ios: true
+    source:
+      - mobile/app/src/main/java/com/flightrisk/app/ui/mission/MissionScreens.kt
+      - ios/FlightRiskGround/Sources/MissionUI/Placeholder.swift
+  mission.drones.addMavlink:
+    android: true
+    ios: true
+    source:
+      - mobile/app/src/main/java/com/flightrisk/app/ui/mission/MissionScreens.kt
+      - ios/FlightRiskGround/Sources/MissionUI/Placeholder.swift
+  mission.drones.host:
+    android: true
+    ios: true
+    source:
+      - mobile/app/src/main/java/com/flightrisk/app/ui/mission/MissionScreens.kt
+      - ios/FlightRiskGround/Sources/MissionUI/Placeholder.swift
+  mission.drone.<n>.connect:
+    android: true
+    ios: true
+    source:
+      - mobile/app/src/main/java/com/flightrisk/app/ui/mission/MissionScreens.kt
+      - ios/FlightRiskGround/Sources/MissionUI/Placeholder.swift
+  mission.next:
+    android: true
+    ios: true
+    source:
+      - mobile/app/src/main/java/com/flightrisk/app/ui/mission/MissionScreens.kt
+      - ios/FlightRiskGround/Sources/MissionUI/Placeholder.swift
+  mission.back:
+    android: true
+    ios: true
+    source:
+      - mobile/app/src/main/java/com/flightrisk/app/ui/mission/MissionScreens.kt
+      - ios/FlightRiskGround/Sources/MissionUI/Placeholder.swift
+  mission.plan.width:
+    android: true
+    ios: true
+    source:
+      - mobile/app/src/main/java/com/flightrisk/app/ui/mission/MissionScreens.kt
+      - ios/FlightRiskGround/Sources/MissionUI/Placeholder.swift
+  mission.plan.depth:
+    android: true
+    ios: true
+    source:
+      - mobile/app/src/main/java/com/flightrisk/app/ui/mission/MissionScreens.kt
+      - ios/FlightRiskGround/Sources/MissionUI/Placeholder.swift
+  mission.plan.height:
+    android: true
+    ios: true
+    source:
+      - mobile/app/src/main/java/com/flightrisk/app/ui/mission/MissionScreens.kt
+      - ios/FlightRiskGround/Sources/MissionUI/Placeholder.swift
+  mission.plan.direction:
+    android: true
+    ios: true
+    source:
+      - mobile/app/src/main/java/com/flightrisk/app/ui/mission/MissionScreens.kt
+      - ios/FlightRiskGround/Sources/MissionUI/Placeholder.swift
+  mission.plan.check:
+    android: true
+    ios: true
+    source:
+      - mobile/app/src/main/java/com/flightrisk/app/ui/mission/MissionScreens.kt
+      - ios/FlightRiskGround/Sources/MissionUI/Placeholder.swift
+  mission.check.row.<n>:
+    android: true
+    ios: true
+    source:
+      - mobile/app/src/main/java/com/flightrisk/app/ui/mission/MissionScreens.kt
+      - ios/FlightRiskGround/Sources/MissionUI/Placeholder.swift
+  mission.check.floor.<n>:
+    android: true
+    ios: true
+    source:
+      - mobile/app/src/main/java/com/flightrisk/app/ui/mission/MissionScreens.kt
+      - ios/FlightRiskGround/Sources/MissionUI/Placeholder.swift
+  mission.floor.value:
+    android: true
+    ios: true
+    source:
+      - mobile/app/src/main/java/com/flightrisk/app/ui/mission/MissionScreens.kt
+      - ios/FlightRiskGround/Sources/MissionUI/Placeholder.swift
+  mission.floor.confirm:
+    android: true
+    ios: true
+    source:
+      - mobile/app/src/main/java/com/flightrisk/app/ui/mission/MissionScreens.kt
+      - ios/FlightRiskGround/Sources/MissionUI/Placeholder.swift
+  mission.floor.cancel:
+    android: true
+    ios: true
+    source:
+      - mobile/app/src/main/java/com/flightrisk/app/ui/mission/MissionScreens.kt
+      - ios/FlightRiskGround/Sources/MissionUI/Placeholder.swift
+  mission.check.cap:
+    android: true
+    ios: true
+    source:
+      - mobile/app/src/main/java/com/flightrisk/app/ui/mission/MissionScreens.kt
+      - ios/FlightRiskGround/Sources/MissionUI/Placeholder.swift
+  mission.cap.dismiss:
+    android: true
+    ios: true
+    source:
+      - mobile/app/src/main/java/com/flightrisk/app/ui/mission/MissionScreens.kt
+      - ios/FlightRiskGround/Sources/MissionUI/Placeholder.swift
+  mission.cap.never:
+    android: true
+    ios: true
+    source:
+      - mobile/app/src/main/java/com/flightrisk/app/ui/mission/MissionScreens.kt
+      - ios/FlightRiskGround/Sources/MissionUI/Placeholder.swift
+  mission.fly:
+    android: true
+    ios: true
+    source:
+      - mobile/app/src/main/java/com/flightrisk/app/ui/mission/MissionScreens.kt
+      - ios/FlightRiskGround/Sources/MissionUI/Placeholder.swift
+  mission.landAll:
+    android: true
+    ios: true
+    source:
+      - mobile/app/src/main/java/com/flightrisk/app/ui/mission/MissionScreens.kt
+      - ios/FlightRiskGround/Sources/MissionUI/Placeholder.swift
+  mission.landAllResult:
+    android: true
+    ios: true
+    source:
+      - mobile/app/src/main/java/com/flightrisk/app/ui/mission/MissionScreens.kt
+      - ios/FlightRiskGround/Sources/MissionUI/Placeholder.swift
+  mission.end:
+    android: true
+    ios: true
+    source:
+      - mobile/app/src/main/java/com/flightrisk/app/ui/mission/MissionScreens.kt
+      - ios/FlightRiskGround/Sources/MissionUI/Placeholder.swift
+  mission.tile.<n>:
+    android: true
+    ios: true
+    source:
+      - mobile/app/src/main/java/com/flightrisk/app/ui/mission/MissionScreens.kt
+      - ios/FlightRiskGround/Sources/MissionUI/Placeholder.swift
+  mission.alert.notThem:
+    android: true
+    ios: true
+    source:
+      - mobile/app/src/main/java/com/flightrisk/app/ui/mission/MissionScreens.kt
+      - ios/FlightRiskGround/Sources/MissionUI/Placeholder.swift
+  mission.alert.found:
+    android: true
+    ios: true
+    source:
+      - mobile/app/src/main/java/com/flightrisk/app/ui/mission/MissionScreens.kt
+      - ios/FlightRiskGround/Sources/MissionUI/Placeholder.swift
+  mission.done.export:
+    android: true
+    ios: true
+    source:
+      - mobile/app/src/main/java/com/flightrisk/app/ui/mission/MissionScreens.kt
+      - ios/FlightRiskGround/Sources/MissionUI/Placeholder.swift
+  mission.done.new:
+    android: true
+    ios: true
+    source:
+      - mobile/app/src/main/java/com/flightrisk/app/ui/mission/MissionScreens.kt
+      - ios/FlightRiskGround/Sources/MissionUI/Placeholder.swift

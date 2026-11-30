@@ -1,0 +1,696 @@
+# Android shell identifiers (E2E plan PR4). Each id is a Compose testTag exposed as a resource id by
+# testTagsAsResourceId (MainActivity.kt root, plus the dialog and popup windows). Ids a screen shares
+# with iOS are marked android only here; the iOS task adds `ios: true` when it carries the same id.
+ids:
+  demo.banner:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/demo/DemoBanner.kt
+  demo.blocked.ok:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/demo/DemoBanner.kt
+  demo.blockedDialog:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/demo/DemoBanner.kt
+  demo.cancel:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/demo/DemoBanner.kt
+  demo.confirm:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/demo/DemoBanner.kt
+  demo.confirmDialog:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/demo/DemoBanner.kt
+  drone.back:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/search/FlightControlsOverlay.kt
+  drone.controls.toggle:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/search/FlightControlsOverlay.kt
+  drone.down:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/search/FlightControlsOverlay.kt
+  drone.emergency:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/search/FlightControlsOverlay.kt
+  drone.forward:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/search/FlightControlsOverlay.kt
+  drone.land:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/search/FlightControlsOverlay.kt
+  drone.left:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/search/FlightControlsOverlay.kt
+  drone.pattern:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/search/FlightControlsOverlay.kt
+  drone.pattern.<id>:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/search/FlightControlsOverlay.kt
+  drone.right:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/search/FlightControlsOverlay.kt
+  drone.rotateCcw:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/search/FlightControlsOverlay.kt
+  drone.rotateCw:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/search/FlightControlsOverlay.kt
+  drone.startSearch:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/search/FlightControlsOverlay.kt
+  drone.stopSearch:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/search/FlightControlsOverlay.kt
+  drone.up:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/search/FlightControlsOverlay.kt
+  ground.alerts.row.<id>:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/GroundAlertsCard.kt
+  ground.alerts.row.<id>.detail:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/GroundAlertsCard.kt
+  ground.alerts.row.<id>.verdict:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/GroundAlertsCard.kt
+  ground.banner:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/GroundConsoleScreen.kt
+  ground.card.<id>:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/DroneStatusCard.kt
+  ground.card.<id>.alert:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/DroneStatusCard.kt
+  ground.card.<id>.control:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/DroneStatusCard.kt
+  ground.card.<id>.land:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/DroneStatusCard.kt
+  ground.card.<id>.link:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/DroneStatusCard.kt
+  ground.card.<id>.linkNotice:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/DroneStatusCard.kt
+  ground.card.<id>.resume:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/DroneStatusCard.kt
+  ground.ceiling.drone.<id>:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/CeilingCard.kt
+  ground.ceiling.loadError:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/CeilingCard.kt
+  ground.ceiling.locked:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/CeilingCard.kt
+  ground.connection:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/ConnectionCard.kt
+  ground.connection.address:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/ConnectionCard.kt
+  ground.connection.addressError:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/ConnectionCard.kt
+  ground.connection.demoNote:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/ConnectionCard.kt
+  ground.connection.enabled:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/ConnectionCard.kt
+  ground.connection.key:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/ConnectionCard.kt
+  ground.connection.keyState:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/ConnectionCard.kt
+  ground.connection.message:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/ConnectionCard.kt
+  ground.connection.removeKey:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/ConnectionCard.kt
+  ground.connection.saveAddress:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/ConnectionCard.kt
+  ground.connection.saveKey:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/ConnectionCard.kt
+  ground.connection.test:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/ConnectionCard.kt
+  ground.connection.testResult:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/ConnectionCard.kt
+  ground.connectionBanner:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/GroundConsoleScreen.kt
+  ground.demoEnded:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/GroundConsoleScreen.kt
+  ground.demoNote:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/GroundConsoleScreen.kt
+  ground.demoProblem:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/GroundConsoleScreen.kt
+  ground.landAll:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/GroundConsoleScreen.kt
+  ground.landAllAgain:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/GroundConsoleScreen.kt
+  ground.landAllDetail:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/GroundConsoleScreen.kt
+  ground.landAllDismiss:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/GroundConsoleScreen.kt
+  ground.landAllResult:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/GroundConsoleScreen.kt
+  ground.list:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/GroundConsoleScreen.kt
+  ground.pill:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/GroundConsoleScreen.kt
+  ground.plan:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/PlanCanvas.kt
+  ground.profiles.blocked:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/ProfilesCard.kt
+  ground.profiles.drone.<id>:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/ProfilesCard.kt
+  ground.profiles.feedback:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/ProfilesCard.kt
+  ground.profiles.feedbackDismiss:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/ProfilesCard.kt
+  ground.profiles.status.<id>:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/ProfilesCard.kt
+  ground.readout:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/GroundConsoleScreen.kt
+  ground.reasoning.cloud:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/ReasoningCard.kt
+  ground.retry:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/GroundConsoleScreen.kt
+  ground.staleBanner:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/GroundConsoleScreen.kt
+  ground.toast:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/GroundConsoleScreen.kt
+  ground.topText:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/GroundConsoleScreen.kt
+  ground.video:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/VideoTilesSection.kt
+  ground.video.notLive.<id>:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/VideoTilesSection.kt
+  ground.video.off:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/VideoTilesSection.kt
+  ground.video.tile.<id>:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/ground/VideoTilesSection.kt
+  match.card:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/search/SearchScreen.kt
+  match.confirm:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/search/SearchScreen.kt
+  match.dismiss:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/search/SearchScreen.kt
+  match.navigate:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/search/SearchScreen.kt
+  match.notMine:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/search/SearchScreen.kt
+  nav.<id>:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/navigation/FlightRiskNavHost.kt
+  onboarding.call:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/onboarding/OnboardingScreen.kt
+  onboarding.continue:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/onboarding/OnboardingScreen.kt
+  onboarding.later:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/onboarding/OnboardingScreen.kt
+  onboarding.noDialer:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/onboarding/OnboardingScreen.kt
+  onboarding.noDialer.ok:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/onboarding/OnboardingScreen.kt
+  onboarding.quality.accepted:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/onboarding/OnboardingScreen.kt
+  onboarding.quality.rejected:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/onboarding/OnboardingScreen.kt
+  onboarding.start:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/onboarding/OnboardingScreen.kt
+  onboarding.tryDemo:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/onboarding/OnboardingScreen.kt
+  privacy.acknowledge:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/privacy/PrivacyNoticeScreen.kt
+  privacy.policyLink:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/privacy/PrivacyNoticeScreen.kt
+  search.connectDrone:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/search/SearchScreen.kt
+  search.connecting.cancel:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/search/SearchScreen.kt
+  search.disconnect:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/search/SearchScreen.kt
+  search.droneAlert.ok:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/search/SearchScreen.kt
+  search.noTargetBanner:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/search/SearchScreen.kt
+  search.retry:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/search/SearchScreen.kt
+  search.setUpTarget:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/search/SearchScreen.kt
+  search.start:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/search/SearchScreen.kt
+  search.stop:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/search/SearchScreen.kt
+  settings.advanced:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/SettingsScreen.kt
+  settings.advanced.reid:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/SettingsScreen.kt
+  settings.advanced.scorer:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/SettingsScreen.kt
+  settings.advanced.toggle:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/SettingsScreen.kt
+  settings.byo.attest:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/ByoDetectorSection.kt
+  settings.byo.cancel:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/ByoDetectorSection.kt
+  settings.byo.chooseFile:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/ByoDetectorSection.kt
+  settings.byo.enabled:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/ByoDetectorSection.kt
+  settings.byo.gate:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/ByoDetectorSection.kt
+  settings.byo.licenceLink:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/ByoDetectorSection.kt
+  settings.byo.message:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/ByoDetectorSection.kt
+  settings.cloudConsent:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/CloudConsentDialog.kt
+  settings.cloudConsent.cancel:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/CloudConsentDialog.kt
+  settings.cloudConsent.confirm:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/CloudConsentDialog.kt
+  settings.demo:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/demo/DemoBanner.kt
+  settings.demo.switch:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/demo/DemoBanner.kt
+  settings.drone:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/SettingsScreen.kt
+  settings.ground.disclosure:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/GroundLinkSection.kt
+  settings.ground.disclosure.accept:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/GroundLinkSection.kt
+  settings.ground.disclosure.cancel:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/GroundLinkSection.kt
+  settings.ground.enabled:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/GroundLinkSection.kt
+  settings.ground.host:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/GroundLinkSection.kt
+  settings.ground.key:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/GroundLinkSection.kt
+  settings.ground.keyMessage:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/GroundLinkSection.kt
+  settings.ground.notice:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/GroundLinkSection.kt
+  settings.ground.notice.close:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/GroundLinkSection.kt
+  settings.ground.removeKey:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/GroundLinkSection.kt
+  settings.ground.saveHost:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/GroundLinkSection.kt
+  settings.ground.saveKey:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/GroundLinkSection.kt
+  settings.ground.status:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/GroundLinkSection.kt
+  settings.ground.whatIsSent:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/GroundLinkSection.kt
+  settings.licences.back:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/LicencesSection.kt
+  settings.licences.close:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/LicencesSection.kt
+  settings.licences.detail:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/LicencesSection.kt
+  settings.licences.dialog:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/LicencesSection.kt
+  settings.licences.library:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/LicencesSection.kt
+  settings.licences.open:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/LicencesSection.kt
+  settings.llm:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/SettingsScreen.kt
+  settings.llm.cloudOptIn:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/SettingsScreen.kt
+  settings.llm.dismissMessage:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/SettingsScreen.kt
+  settings.llm.key:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/SettingsScreen.kt
+  settings.llm.local.delete:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/SettingsScreen.kt
+  settings.llm.local.download:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/SettingsScreen.kt
+  settings.llm.local.retry:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/SettingsScreen.kt
+  settings.llm.option.<id>:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/SettingsScreen.kt
+  settings.llm.removeKey:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/SettingsScreen.kt
+  settings.llm.saveKey:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/SettingsScreen.kt
+  settings.matching:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/SettingsScreen.kt
+  settings.matching.signal.<id>:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/SettingsScreen.kt
+  settings.matching.signal.<id>.switch:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/SettingsScreen.kt
+  settings.matching.signal.<id>.weight:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/SettingsScreen.kt
+  settings.matching.toggle:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/SettingsScreen.kt
+  settings.privacy.delete:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/PrivacyDataSection.kt
+  settings.privacy.deleteCancel:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/PrivacyDataSection.kt
+  settings.privacy.deleteConfirm:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/PrivacyDataSection.kt
+  settings.privacy.deleteDialog:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/PrivacyDataSection.kt
+  settings.privacy.message:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/PrivacyDataSection.kt
+  settings.privacy.recordVideo:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/PrivacyDataSection.kt
+  settings.sensitivity:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/SettingsScreen.kt
+  settings.sensitivity.balanced:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/SettingsScreen.kt
+  settings.sensitivity.fewerAlerts:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/SettingsScreen.kt
+  settings.sensitivity.moreAlerts:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/SettingsScreen.kt
+  settings.title:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/settings/SettingsScreen.kt
+  target.confirm:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/target/TargetPickerScreen.kt
+  target.demoPlaceholder:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/demo/DemoBanner.kt
+  target.demoPlaceholder.text:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/demo/DemoBanner.kt
+  target.pick:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/target/TargetPickerScreen.kt
+  target.quality.rejectNote:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/target/TargetPickerScreen.kt
+  target.quality.status:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/target/TargetPickerScreen.kt
+  target.replace:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/target/TargetPickerScreen.kt
+  target.retry:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/onboarding/OnboardingScreen.kt
+  target.takePhoto:
+    android: true
+    ios: false
+    source: mobile/app/src/main/java/com/flightrisk/app/ui/target/TargetPickerScreen.kt

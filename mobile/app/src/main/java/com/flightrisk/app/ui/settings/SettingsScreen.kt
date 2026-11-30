@@ -4,6 +4,7 @@ import androidx.compose.animation.AnimatedVisibility
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import androidx.compose.runtime.produceState
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalContext
 import com.flightrisk.app.drone.ObstacleAvoidanceText
 import com.flightrisk.app.drone.ObstacleGuard
@@ -33,6 +34,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.HorizontalDivider
+import com.flightrisk.app.ui.mission.MissionText
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -130,6 +132,8 @@ fun SettingsScreen(
     droneState: TelloState? = null,
     demoActive: Boolean = false,
     onDemoToggle: (Boolean) -> Unit = {},
+    phoneMode: Boolean = true,
+    onPhoneModeChange: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Scaffold(modifier = modifier) { innerPadding ->
@@ -147,7 +151,7 @@ fun SettingsScreen(
                 text = "Settings",
                 style = MaterialTheme.typography.headlineMedium,
                 fontWeight = FontWeight.Bold,
-                modifier = Modifier.semantics { heading() },
+                modifier = Modifier.semantics { heading() }.testTag("settings.title"),
             )
 
             Spacer(modifier = Modifier.height(24.dp))
@@ -159,8 +163,16 @@ fun SettingsScreen(
             HorizontalDivider()
             Spacer(modifier = Modifier.height(24.dp))
 
+            // ----- Mode: fly from this phone, or use a ground station -----
+            ModeSection(phoneMode = phoneMode, onChange = onPhoneModeChange)
+
+            Spacer(modifier = Modifier.height(24.dp))
+            HorizontalDivider()
+            Spacer(modifier = Modifier.height(24.dp))
+
             // ----- Sensitivity section -----
             SensitivitySection(
+                modifier = Modifier.testTag("settings.sensitivity"),
                 activePreset = state.activePreset,
                 onPresetSelected = onPresetSelected,
             )
@@ -171,6 +183,7 @@ fun SettingsScreen(
 
             // ----- Matching Algorithms section -----
             MatchingAlgorithmsSection(
+                modifier = Modifier.testTag("settings.matching"),
                 signalConfigs = state.signalConfigs,
                 signalStatuses = state.signalStatuses,
                 onSignalEnabledChanged = onSignalEnabledChanged,
@@ -183,6 +196,7 @@ fun SettingsScreen(
 
             // ----- LLM Backend section -----
             LlmBackendSection(
+                modifier = Modifier.testTag("settings.llm"),
                 reasoning = state.reasoning,
                 onAction = onReasoningAction,
                 localModelState = state.localModelState,
@@ -219,6 +233,7 @@ fun SettingsScreen(
 
             // ----- Drone section -----
             DroneSection(
+                modifier = Modifier.testTag("settings.drone"),
                 connectionState = droneState?.connectionState
                     ?: TelloConnectionState.DISCONNECTED,
                 battery = droneState?.telemetry?.battery ?: 0,
@@ -230,6 +245,7 @@ fun SettingsScreen(
 
             // ----- Advanced section -----
             AdvancedSection(
+                modifier = Modifier.testTag("settings.advanced"),
                 reidThreshold = state.reidThreshold,
                 scorerThreshold = state.scorerThreshold,
                 onThresholdChanged = onThresholdChanged,
@@ -273,6 +289,7 @@ private fun SensitivitySection(
         ) {
             SensitivityPill(
                 title = "More alerts",
+                modifier = Modifier.testTag("settings.sensitivity.moreAlerts"),
                 description = "More matches, more false alarms.",
                 isActive = activePreset == SensitivityPreset.MORE_ALERTS,
                 onClick = { onPresetSelected(SensitivityPreset.MORE_ALERTS) },
@@ -280,6 +297,7 @@ private fun SensitivitySection(
 
             SensitivityPill(
                 title = "Balanced",
+                modifier = Modifier.testTag("settings.sensitivity.balanced"),
                 description = "Recommended.",
                 isActive = activePreset == SensitivityPreset.BALANCED,
                 onClick = { onPresetSelected(SensitivityPreset.BALANCED) },
@@ -287,6 +305,7 @@ private fun SensitivitySection(
 
             SensitivityPill(
                 title = "Fewer alerts",
+                modifier = Modifier.testTag("settings.sensitivity.fewerAlerts"),
                 description = "Fewer, surer matches.",
                 isActive = activePreset == SensitivityPreset.FEWER_ALERTS,
                 onClick = { onPresetSelected(SensitivityPreset.FEWER_ALERTS) },
@@ -406,6 +425,7 @@ private fun LlmBackendSection(
                 name = if (unavailable) "${provider.displayName} (unavailable)" else provider.displayName,
                 isSelected = selected == provider,
                 onSelect = { onAction(ReasoningAction.PickProvider(provider)) },
+                modifier = Modifier.testTag("settings.llm.option.${provider.name}"),
             )
         }
 
@@ -453,10 +473,12 @@ private fun LlmBackendSection(
             Switch(
                 checked = reasoning.cloudOptIn || pendingOptIn,
                 onCheckedChange = { onAction(ReasoningAction.SetCloudOptIn(it)) },
-                modifier = Modifier.semantics {
-                    contentDescription = "Allow cloud reasoning: ${if (reasoning.cloudOptIn) "on" else "off"}. " +
-                        "Asks for confirmation before any image can be sent to Anthropic."
-                },
+                modifier = Modifier
+                    .testTag("settings.llm.cloudOptIn")
+                    .semantics {
+                        contentDescription = "Allow cloud reasoning: ${if (reasoning.cloudOptIn) "on" else "off"}. " +
+                            "Asks for confirmation before any image can be sent to Anthropic."
+                    },
             )
         }
 
@@ -497,7 +519,7 @@ private fun LlmBackendSection(
         if (reasoning.showRemoveKey) {
             TextButton(
                 onClick = { onAction(ReasoningAction.RemoveKey) },
-                modifier = Modifier.sizeIn(minHeight = 48.dp),
+                modifier = Modifier.sizeIn(minHeight = 48.dp).testTag("settings.llm.removeKey"),
             ) {
                 Text("Remove saved key", color = AlertRed)
             }
@@ -510,7 +532,10 @@ private fun LlmBackendSection(
                     style = MaterialTheme.typography.bodySmall,
                     modifier = Modifier.weight(1f),
                 )
-                TextButton(onClick = { onAction(ReasoningAction.DismissMessage) }) { Text("OK") }
+                TextButton(
+                    onClick = { onAction(ReasoningAction.DismissMessage) },
+                    modifier = Modifier.testTag("settings.llm.dismissMessage"),
+                ) { Text("OK") }
             }
         }
 
@@ -553,7 +578,8 @@ private fun ClaudeKeyField(hasSavedKey: Boolean, onSave: (String) -> Unit) {
         keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
         modifier = Modifier
             .fillMaxWidth()
-            .sizeIn(minHeight = 48.dp),
+            .sizeIn(minHeight = 48.dp)
+            .testTag("settings.llm.key"),
     )
     Row(verticalAlignment = Alignment.CenterVertically) {
         TextButton(
@@ -563,7 +589,7 @@ private fun ClaudeKeyField(hasSavedKey: Boolean, onSave: (String) -> Unit) {
                 if (key != null) onSave(key)
             },
             enabled = ReasoningSettings.normalizedKey(input) != null,
-            modifier = Modifier.sizeIn(minHeight = 48.dp),
+            modifier = Modifier.sizeIn(minHeight = 48.dp).testTag("settings.llm.saveKey"),
         ) {
             Text("Save API key")
         }
@@ -639,7 +665,7 @@ private fun LocalModelCard(
                 is ModelState.Idle -> {
                     TextButton(
                         onClick = onDownload,
-                        modifier = Modifier.sizeIn(minHeight = 48.dp),
+                        modifier = Modifier.sizeIn(minHeight = 48.dp).testTag("settings.llm.local.download"),
                     ) {
                         Text("Download")
                     }
@@ -677,7 +703,7 @@ private fun LocalModelCard(
                     }
                     TextButton(
                         onClick = onDelete,
-                        modifier = Modifier.sizeIn(minHeight = 48.dp),
+                        modifier = Modifier.sizeIn(minHeight = 48.dp).testTag("settings.llm.local.delete"),
                     ) {
                         Text("Delete", color = AlertRed)
                     }
@@ -707,7 +733,7 @@ private fun LocalModelCard(
                     }
                     TextButton(
                         onClick = onDelete,
-                        modifier = Modifier.sizeIn(minHeight = 48.dp),
+                        modifier = Modifier.sizeIn(minHeight = 48.dp).testTag("settings.llm.local.delete"),
                     ) {
                         Text("Delete", color = AlertRed)
                     }
@@ -725,7 +751,7 @@ private fun LocalModelCard(
                     }
                     TextButton(
                         onClick = onDownload,
-                        modifier = Modifier.sizeIn(minHeight = 48.dp),
+                        modifier = Modifier.sizeIn(minHeight = 48.dp).testTag("settings.llm.local.retry"),
                     ) {
                         Text("Retry")
                     }
@@ -901,6 +927,7 @@ private fun MatchingAlgorithmsSection(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .testTag("settings.matching.toggle")
                 .clickable { expanded = !expanded }
                 .sizeIn(minHeight = 48.dp)
                 .padding(vertical = 8.dp),
@@ -978,6 +1005,7 @@ private fun MatchingAlgorithmsSection(
                         val status = signalStatuses[signal.key] ?: SignalStatus.AVAILABLE
 
                         SignalConfigCard(
+                            modifier = Modifier.testTag("settings.matching.signal.${signal.key}"),
                             metadata = signal,
                             config = config,
                             status = status,
@@ -1062,9 +1090,11 @@ private fun SignalConfigCard(
                         checkedThumbColor = MatchGreen,
                         checkedTrackColor = MatchGreen.copy(alpha = 0.5f),
                     ),
-                    modifier = Modifier.semantics {
-                        contentDescription = "${metadata.displayName}: ${if (config.enabled) "enabled" else "disabled"}"
-                    },
+                    modifier = Modifier
+                        .testTag("settings.matching.signal.${metadata.key}.switch")
+                        .semantics {
+                            contentDescription = "${metadata.displayName}: ${if (config.enabled) "enabled" else "disabled"}"
+                        },
                 )
             }
 
@@ -1110,6 +1140,7 @@ private fun SignalConfigCard(
             if (config.enabled && status != SignalStatus.NOT_INSTALLED) {
                 Spacer(modifier = Modifier.height(8.dp))
                 WeightSlider(
+                    modifier = Modifier.testTag("settings.matching.signal.${metadata.key}.weight"),
                     label = "Weight",
                     value = config.weight,
                     onValueChange = onWeightChanged,
@@ -1188,6 +1219,7 @@ private fun AdvancedSection(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .testTag("settings.advanced.toggle")
                 .clickable { expanded = !expanded }
                 .sizeIn(minHeight = 48.dp)
                 .padding(vertical = 8.dp),
@@ -1231,6 +1263,7 @@ private fun AdvancedSection(
                 Spacer(modifier = Modifier.height(16.dp))
 
                 ThresholdSlider(
+                    modifier = Modifier.testTag("settings.advanced.reid"),
                     label = "Appearance threshold",
                     value = reidThreshold,
                     onValueChange = { onThresholdChanged("reid", it) },
@@ -1239,6 +1272,7 @@ private fun AdvancedSection(
                 Spacer(modifier = Modifier.height(12.dp))
 
                 ThresholdSlider(
+                    modifier = Modifier.testTag("settings.advanced.scorer"),
                     label = "Score threshold",
                     value = scorerThreshold,
                     onValueChange = { onThresholdChanged("scorer", it) },
@@ -1302,5 +1336,32 @@ private fun ThresholdSlider(
                 activeTrackColor = MaterialTheme.colorScheme.primary,
             ),
         )
+    }
+}
+
+/** The mode picker: the same two choices as the first mission screen. */
+@Composable
+private fun ModeSection(phoneMode: Boolean, onChange: (Boolean) -> Unit) {
+    Column(modifier = Modifier.testTag("settings.mode")) {
+        Text(
+            text = "Mode",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.semantics { heading() },
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        ModeRow(MissionText.MODE_PHONE, phoneMode, "settings.mode.phone") { onChange(true) }
+        ModeRow(MissionText.MODE_GROUND, !phoneMode, "settings.mode.ground") { onChange(false) }
+    }
+}
+
+@Composable
+private fun ModeRow(label: String, selected: Boolean, tag: String, onSelect: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().sizeIn(minHeight = 48.dp).testTag(tag),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(selected = selected, onClick = onSelect)
+        Text(text = label, modifier = Modifier.padding(start = 8.dp))
     }
 }

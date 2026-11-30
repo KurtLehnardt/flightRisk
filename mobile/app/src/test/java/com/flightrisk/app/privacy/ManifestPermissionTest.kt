@@ -31,7 +31,7 @@ class ManifestPermissionTest {
 
     @Test fun neededPermissionsRemain() {
         val p = permissions()
-        for (n in listOf("ACCESS_FINE_LOCATION", "INTERNET", "ACCESS_WIFI_STATE", "ACCESS_NETWORK_STATE")) {
+        for (n in listOf("ACCESS_FINE_LOCATION", "INTERNET", "ACCESS_WIFI_STATE", "ACCESS_NETWORK_STATE", "CHANGE_NETWORK_STATE")) {
             assertTrue(n, p.contains("android.permission.$n"))
         }
     }
