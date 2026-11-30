@@ -12,6 +12,7 @@ import androidx.compose.foundation.layout.systemBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.outlined.Face
@@ -22,6 +23,7 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -85,6 +87,14 @@ sealed class NavDestination(
         contentDesc = "Ground station console",
     )
 
+    /** The phone-only mission flow: it takes the place of Search and Ground when the phone flies the drones. */
+    data object Mission : NavDestination(
+        route = "mission",
+        label = "Mission",
+        icon = Icons.Default.PlayArrow,
+        contentDesc = "Mission",
+    )
+
     data object Settings : NavDestination(
         route = "settings",
         label = "Settings",
@@ -93,10 +103,18 @@ sealed class NavDestination(
     )
 }
 
-private val destinations = listOf(
+/** Ground-station mode keeps the Search and Ground tabs. */
+private val groundDestinations = listOf(
     NavDestination.Search,
     NavDestination.Target,
     NavDestination.Ground,
+    NavDestination.Settings,
+)
+
+/** Phone mode: the Mission flow is the first tab, and the Ground tab is hidden. */
+private val phoneDestinations = listOf(
+    NavDestination.Mission,
+    NavDestination.Target,
     NavDestination.Settings,
 )
 
@@ -131,6 +149,9 @@ private val destinations = listOf(
  * @param onLand Callback to command drone landing.
  * @param onDroneMove Callback for drone directional movement (direction, distanceCm).
  * @param onDroneRotate Callback for drone rotation (degrees).
+ * @param phoneMode True when the phone flies the drones: the first tab is the Mission flow and Ground is hidden.
+ * @param missionContent The Mission flow, drawn in the first tab of phone mode.
+ * @param onPhoneModeChange The mode picker in Settings.
  * @param modifier Modifier for the root container.
  */
 @Composable
@@ -166,8 +187,12 @@ fun FlightRiskNavHost(
     onSearchPatternChanged: (PatternType) -> Unit = {},
     demoActive: Boolean = false,
     onDemoToggle: (Boolean) -> Unit = {},
+    phoneMode: Boolean = false,
+    missionContent: @Composable () -> Unit = {},
+    onPhoneModeChange: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
+    val destinations = if (phoneMode) phoneDestinations else groundDestinations
     val navController = rememberNavController()
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route
@@ -179,6 +204,16 @@ fun FlightRiskNavHost(
             }
             launchSingleTop = true
             restoreState = true
+        }
+    }
+
+    // The start tab is the one the first mode shows; a later change of mode moves to that mode's first tab.
+    val startRoute = remember { destinations.first().route }
+    var shownMode by remember { mutableStateOf(phoneMode) }
+    LaunchedEffect(phoneMode) {
+        if (phoneMode != shownMode) {
+            shownMode = phoneMode
+            navigateTo(destinations.first().route)
         }
     }
 
@@ -212,13 +247,17 @@ fun FlightRiskNavHost(
     ) { innerPadding ->
         NavHost(
             navController = navController,
-            startDestination = NavDestination.Search.route,
+            startDestination = startRoute,
             // Consume what this shell padded, so a screen's own Scaffold or
             // statusBarsPadding() does not add the status bar a second time.
             modifier = Modifier
                 .padding(innerPadding)
                 .consumeWindowInsets(innerPadding),
         ) {
+            composable(NavDestination.Mission.route) {
+                missionContent()
+            }
+
             composable(NavDestination.Search.route) {
                 SearchScreen(
                     state = searchState.copy(
@@ -288,6 +327,8 @@ fun FlightRiskNavHost(
                     droneState = droneState,
                     demoActive = demoActive,
                     onDemoToggle = onDemoToggle,
+                    phoneMode = phoneMode,
+                    onPhoneModeChange = onPhoneModeChange,
                 )
             }
         }

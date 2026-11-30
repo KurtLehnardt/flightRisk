@@ -34,6 +34,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.KeyboardArrowDown
 import androidx.compose.material.icons.filled.KeyboardArrowUp
 import androidx.compose.material3.HorizontalDivider
+import com.flightrisk.app.ui.mission.MissionText
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -131,6 +132,8 @@ fun SettingsScreen(
     droneState: TelloState? = null,
     demoActive: Boolean = false,
     onDemoToggle: (Boolean) -> Unit = {},
+    phoneMode: Boolean = true,
+    onPhoneModeChange: (Boolean) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
     Scaffold(modifier = modifier) { innerPadding ->
@@ -155,6 +158,13 @@ fun SettingsScreen(
 
             // ----- Demo mode (for app reviewers and first-time users) -----
             DemoModeSection(active = demoActive, onToggle = onDemoToggle)
+
+            Spacer(modifier = Modifier.height(24.dp))
+            HorizontalDivider()
+            Spacer(modifier = Modifier.height(24.dp))
+
+            // ----- Mode: fly from this phone, or use a ground station -----
+            ModeSection(phoneMode = phoneMode, onChange = onPhoneModeChange)
 
             Spacer(modifier = Modifier.height(24.dp))
             HorizontalDivider()
@@ -1326,5 +1336,32 @@ private fun ThresholdSlider(
                 activeTrackColor = MaterialTheme.colorScheme.primary,
             ),
         )
+    }
+}
+
+/** The mode picker: the same two choices as the first mission screen. */
+@Composable
+private fun ModeSection(phoneMode: Boolean, onChange: (Boolean) -> Unit) {
+    Column(modifier = Modifier.testTag("settings.mode")) {
+        Text(
+            text = "Mode",
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.semantics { heading() },
+        )
+        Spacer(modifier = Modifier.height(8.dp))
+        ModeRow(MissionText.MODE_PHONE, phoneMode, "settings.mode.phone") { onChange(true) }
+        ModeRow(MissionText.MODE_GROUND, !phoneMode, "settings.mode.ground") { onChange(false) }
+    }
+}
+
+@Composable
+private fun ModeRow(label: String, selected: Boolean, tag: String, onSelect: () -> Unit) {
+    Row(
+        modifier = Modifier.fillMaxWidth().sizeIn(minHeight = 48.dp).testTag(tag),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        RadioButton(selected = selected, onClick = onSelect)
+        Text(text = label, modifier = Modifier.padding(start = 8.dp))
     }
 }
