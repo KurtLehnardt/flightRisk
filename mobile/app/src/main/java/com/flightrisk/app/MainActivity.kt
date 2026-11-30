@@ -22,6 +22,7 @@ import com.flightrisk.app.ui.demo.DemoBlockedDialog
 import com.flightrisk.app.ui.demo.DemoDisconnectDialog
 import com.flightrisk.app.ui.search.DroneLinkLoss
 import com.flightrisk.app.ui.search.BoundingBox
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -70,6 +71,12 @@ import com.flightrisk.app.vision.DetectorFactory
 import com.flightrisk.app.vision.PersonDetector
 import com.flightrisk.app.vision.PersonReID
 
+import com.flightrisk.app.mission.MissionPlanView
+import com.flightrisk.app.mission.MissionVideoView
+import com.flightrisk.app.mission.MissionViewModel
+import com.flightrisk.app.mission.SearchSignal
+import com.flightrisk.app.ui.mission.MissionFlow
+import com.flightrisk.app.ui.mission.MissionStep
 import com.flightrisk.app.ui.navigation.FlightRiskNavHost
 import com.flightrisk.app.ui.onboarding.OnboardingScreen
 import com.flightrisk.app.ui.onboarding.isOnboardingComplete
@@ -131,6 +138,13 @@ class MainActivity : ComponentActivity() {
     private val groundConsoleViewModel: GroundConsoleViewModel by viewModels {
         GroundConsoleViewModel.factory(applicationContext)
     }
+
+    // Phone-only mission (A3). The view model is a handle: the runner and the drone links live in MissionHost at
+    // application scope, so a rotation or a screen change never drops a drone.
+    private val missionViewModel: MissionViewModel by viewModels()
+
+    /** True when the phone flies the drones itself; the Search tab's direct drone flow is not used then. */
+    private fun phoneMode(): Boolean = missionViewModel.host.settings.phoneMode.value
 
     init {
         lifecycle.addObserver(
@@ -293,6 +307,32 @@ class MainActivity : ComponentActivity() {
         setContent {
             FlightRiskTheme {
                 val groundUi by groundConsoleViewModel.uiState.collectAsState()
+                val phoneModeOn by missionViewModel.host.settings.phoneMode.collectAsState()
+                val missionUi by missionViewModel.ui.collectAsState()
+                LaunchedEffect(targetBitmap) { missionViewModel.controller.setTargetSet(targetBitmap != null) }
+                // The search runs on the drones' video while the mission flies; a flight ends it.
+                LaunchedEffect(phoneModeOn, missionUi.step) {
+                    val flying = phoneModeOn && missionUi.step == MissionStep.FLY
+                    if (flying && !searchState.isSearching) handleStartSearch()
+                    if (!flying && searchState.isSearching && phoneModeOn) handleStopSearch()
+                }
+                // The screen stays on from the check to the end of the flight.
+                LaunchedEffect(phoneModeOn, missionUi.step) {
+                    val keepOn = phoneModeOn && (missionUi.step == MissionStep.CHECK || missionUi.step == MissionStep.FLY)
+                    if (keepOn) {
+                        window.addFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    } else {
+                        window.clearFlags(android.view.WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
+                    }
+                }
+                LaunchedEffect(Unit) {
+                    missionViewModel.controller.searchEvents.collect { signal ->
+                        when (signal) {
+                            is SearchSignal.NotThem -> handleNotMyChild()
+                            is SearchSignal.Found -> handleDismissAlert()
+                        }
+                    }
+                }
                 // The demo banner sits above every screen and pushes it down, so it never covers LAND ALL.
                 DemoFrame(demo = groundUi.demo, modifier = Modifier.exposeTestTagsAsResourceIds()) {
                     if (!noticeAcknowledged) {
@@ -345,6 +385,15 @@ class MainActivity : ComponentActivity() {
                             onSearchPatternChanged = { selectedSearchPattern = it },
                             demoActive = groundUi.demo,
                             onDemoToggle = { on -> if (on) requestDemo() else groundConsoleViewModel.exitDemo() },
+                            phoneMode = phoneModeOn,
+                            onPhoneModeChange = missionViewModel::setPhoneMode,
+                            missionContent = {
+                                MissionFlow(
+                                    controller = missionViewModel,
+                                    canvas = { m -> MissionPlanView(missionViewModel.host.runner, m) },
+                                    video = { id, m -> MissionVideoView(missionViewModel.host.frames, id, m) },
+                                )
+                            },
                         )
                     }
                 }
@@ -478,6 +527,9 @@ class MainActivity : ComponentActivity() {
         // controls, which have their own Start button. A search without a target photo may
         // start: it detects people (and sends them to the ground station when that link is
         // on) but cannot match anyone, which the screen says.
+        // In phone mode the drones' own video counts as the drone being connected and streaming.
+        val droneStreaming = this.droneStreaming ||
+            (phoneMode() && missionViewModel.host.frames.liveDrones().isNotEmpty())
         val readiness = searchReadiness(hasTarget = targetBitmap != null, droneConnected = droneStreaming)
         if (!readiness.canStart) {
             Log.i(TAG, "Search not started: $readiness")
@@ -573,8 +625,12 @@ class MainActivity : ComponentActivity() {
             pipeline.adaptWeightsForBackend(reasoning.active == ReasoningProvider.LOCAL)
 
             // Wire frame source: the connected drone's latest frame.
-            pipeline.frameSource = SearchPipeline.FrameSource {
-                droneManager?.frameSource?.getLatestStampedFrame()
+            val missionFrames = missionViewModel.host.frames
+            pipeline.frameSource = if (phoneMode()) {
+                // Phone mission: only the drones' video is searched, never the phone camera.
+                SearchPipeline.FrameSource { missionFrames.pipelineSource() }
+            } else {
+                SearchPipeline.FrameSource { droneManager?.frameSource?.getLatestStampedFrame() }
             }
 
             // Wire detection callback (delegates to PersonDetector)
@@ -634,6 +690,18 @@ class MainActivity : ComponentActivity() {
                             )
                             // Pause drone search and hover when match detected
                             droneManager?.pauseSearchForMatch()
+                            if (phoneMode()) {
+                                // The mission core holds the drone that made the picture (rule R9).
+                                missionViewModel.host.frames.lastSourceId?.let { droneId ->
+                                    val entry = event.matchEntry
+                                    missionViewModel.controller.matchAlert(
+                                        droneId,
+                                        entry.score,
+                                        entry.latitude?.let { (it * 1e7).toInt() },
+                                        entry.longitude?.let { (it * 1e7).toInt() },
+                                    )
+                                }
+                            }
                         }
                         is SearchPipeline.PipelineEvent.ConfidenceProgress -> {
                             searchState = searchState.copy(
@@ -663,7 +731,9 @@ class MainActivity : ComponentActivity() {
             // Auto-takeoff and start search pattern if drone is connected
             run {
                 val manager = droneManager
-                if (manager != null) {
+                if (phoneMode()) {
+                    // The mission core flies the drones; there is no direct takeoff from here.
+                } else if (manager != null) {
                     try {
                         val alreadyFlying = manager.droneState.value.telemetry.isFlying
                         if (!alreadyFlying) {
@@ -1079,6 +1149,9 @@ class MainActivity : ComponentActivity() {
         alertManager = null
         locationProvider?.stopUpdates()
         locationProvider = null
+
+        // A rotation keeps the mission; the activity ending for good lands every Tello in flight.
+        if (!isChangingConfigurations) com.flightrisk.app.mission.MissionHost.peek()?.appStopped()
 
         // Clean up drone
         droneManager?.onActivityDestroy()

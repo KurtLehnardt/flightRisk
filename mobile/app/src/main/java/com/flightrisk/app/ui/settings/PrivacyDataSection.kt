@@ -136,10 +136,7 @@ fun PrivacyDataSection(
                             message = try {
                                 val result = SavedDataEraser(
                                     SessionRepository(context),
-                                    listOf(
-                                        File(context.filesDir, "recordings"),
-                                        File(context.filesDir, "snapshots"),
-                                    ),
+                                    SavedDataEraser.directoriesIn(context.filesDir),
                                 ).eraseAll()
                                 PrivacySettingsText.deleteResult(result)
                             } catch (e: CancellationException) {
