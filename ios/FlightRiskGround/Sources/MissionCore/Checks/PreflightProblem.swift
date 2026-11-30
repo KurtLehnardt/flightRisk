@@ -5,7 +5,7 @@ import Foundation
 /// The checks never word a problem for the operator. `code`, `param` and `value` are what the reducer, the mission
 /// log and the case files carry; the associated values hold the other numbers (for example the satellites needed or
 /// the distance to move). A problem never carries a Tello tuning threshold.
-public enum PreflightProblem: Equatable, Sendable {
+public indirect enum PreflightProblem: Equatable, Sendable {
     // Shared by the autopilot failsafe check (6.1) and the GCS failsafe check (6.2).
 
     /// The autopilot type is not one the checks know. `name` is the type as declared, or nil when none was.
@@ -14,6 +14,10 @@ public enum PreflightProblem: Equatable, Sendable {
     case unreadable(param: String)
 
     // Autopilot failsafes (6.1), the port of `failsafe_problems`.
+
+    /// A problem found by the autopilot failsafe check. The full preflight wraps each one so that its code is
+    /// `failsafe`, the code the Kotlin core also uses; `param` and `value` read through to the wrapped problem.
+    case failsafe(PreflightProblem)
 
     /// The autopilot's own fence is not on (`value` nil when unreadable).
     case fenceDisabled(param: String, value: Double?)
@@ -64,18 +68,26 @@ public enum PreflightProblem: Equatable, Sendable {
     /// Too few satellites (`count` nil when none was reported).
     case gpsFewSatellites(count: Int?, need: Int)
     case homeNotSet
-    /// The drone's home is too far from its planned takeoff point. Moving the drone by (`dxCm`, `dyCm`) in the plan
-    /// frame puts it on the takeoff point.
-    case homeOffset(dxCm: Int, dyCm: Int, maxCm: Int)
+    /// The drone's home is too far from its planned takeoff point, or its offset is not known (`dxCm` and `dyCm` nil).
+    /// Moving the drone by (`dxCm`, `dyCm`) in the plan frame puts it on the takeoff point.
+    case homeOffset(dxCm: Int?, dyCm: Int?, maxCm: Int)
     /// No drone in the mission has a live video.
     case noLiveVideo
     /// The drone is too hot to take off. It carries no number on purpose: the threshold is never shown.
     case tooHot
 
+    // Altitude (6.3).
+
+    /// The altitude limit cannot be computed for this drone.
+    case altitudeLimitUnknown
+    /// The drone's ceiling is above its altitude limit.
+    case ceilingAboveLimit(ceilingCm: Int, limitCm: Int)
+
     /// The stable code the reducer, the log and the case files carry.
     public var code: String {
         switch self {
         case .autopilotUnknown: return "autopilot_unknown"
+        case .failsafe: return "failsafe"
         case .unreadable, .returnAltitudeUnreadable, .systemIdUnreadable: return "unreadable"
         case .fenceDisabled: return "fence_disabled"
         case .fenceTypeNoCircle: return "fence_type_no_circle"
@@ -96,20 +108,25 @@ public enum PreflightProblem: Equatable, Sendable {
         case .batteryUnknown: return "battery_unknown"
         case .batteryBelowTakeoff: return "battery_below_takeoff"
         case .batteryNotAboveFloor: return "battery_not_above_floor"
-        case .gpsNo3dFix: return "gps_no_3d_fix"
-        case .gpsFewSatellites: return "gps_few_satellites"
-        case .homeNotSet: return "home_not_set"
+        case .gpsNo3dFix: return "gps_fix"
+        case .gpsFewSatellites: return "gps_satellites"
+        case .homeNotSet: return "home_unset"
         case .homeOffset: return "home_offset"
-        case .noLiveVideo: return "no_live_video"
-        case .tooHot: return "too_hot"
+        case .noLiveVideo: return "video_none"
+        case .tooHot: return "temperature_high"
+        case .altitudeLimitUnknown: return "altitude_limit_unknown"
+        case .ceilingAboveLimit: return "ceiling_above_limit"
         }
     }
 
     /// The autopilot parameter the problem is about, or nil when it is about none.
     public var param: String? {
         switch self {
+        case .failsafe(let inner):
+            return inner.param
         case .autopilotUnknown, .batteryUnknown, .batteryBelowTakeoff, .batteryNotAboveFloor, .gpsNo3dFix,
-             .gpsFewSatellites, .homeNotSet, .homeOffset, .noLiveVideo, .tooHot:
+             .gpsFewSatellites, .homeNotSet, .homeOffset, .noLiveVideo, .tooHot, .altitudeLimitUnknown,
+             .ceilingAboveLimit:
             return nil
         case .unreadable(let p), .fenceDisabled(let p, _), .fenceTypeNoCircle(let p, _), .fenceTypeNoAltMax(let p, _),
              .actionNotAllowed(let p, _, _), .fenceInsideGeofence(let p, _, _), .fenceUnset(let p, _),
@@ -127,9 +144,16 @@ public enum PreflightProblem: Equatable, Sendable {
     /// The value read, or nil when it was unreadable or the problem has none.
     public var value: Double? {
         switch self {
+        case .failsafe(let inner):
+            return inner.value
         case .autopilotUnknown, .unreadable, .returnAltitudeUnreadable, .systemIdUnreadable,
-             .lowBatteryThresholdUnset, .batteryUnknown, .homeNotSet, .homeOffset, .noLiveVideo, .tooHot:
+             .lowBatteryThresholdUnset, .batteryUnknown, .homeNotSet, .noLiveVideo, .tooHot, .altitudeLimitUnknown:
             return nil
+        case .homeOffset(let dx, let dy, _):
+            guard let dx, let dy else { return nil }
+            return (Double(dx) * Double(dx) + Double(dy) * Double(dy)).squareRoot().rounded()
+        case .ceilingAboveLimit(let ceiling, _):
+            return Double(ceiling)
         case .fenceDisabled(_, let v), .fenceUnset(_, let v), .altitudeFrameNotAboveHome(_, let v),
              .armVoltageUnset(_, let v), .altitudeFenceOutOfRange(_, let v, _, _):
             return v

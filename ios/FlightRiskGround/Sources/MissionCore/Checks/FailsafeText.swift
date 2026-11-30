@@ -20,6 +20,8 @@ public enum FailsafeText {
     /// Python's text for a failsafe problem, or nil for a problem `failsafe_problems` never returns.
     public static func text(_ problem: PreflightProblem) -> String? {
         switch problem {
+        case .failsafe(let inner):
+            return text(inner)
         case .autopilotUnknown(let name):
             let shown = name.map { CheckValue.string($0).pythonRepr } ?? "None"
             return "autopilot type unknown (\(shown)); cannot check its failsafes"

@@ -75,8 +75,35 @@ public enum FailsafeCheck {
         ),
     ]
 
+    /// The highest an autopilot altitude fence may be while the altitude cap is on (Python's 120 m bound).
+    public static let maxFenceAltitudeM = 120.0
+
+    /// The system id Python expects when the plan names none.
+    public static let defaultSysid = 1
+
     /// The autopilot names the check knows.
     public static var knownAutopilots: [String] { rules.keys.sorted() }
+
+    /// Every parameter the check may read for `autopilot`, so an adapter can fetch them once.
+    public static func params(autopilot: String?) -> [String] {
+        guard let name = autopilot, let set = rules[name] else { return [] }
+        var names: [String] = []
+        func add(_ n: String) { if !names.contains(n) { names.append(n) } }
+        for step in set.steps {
+            switch step {
+            case .fenceEnabled(let p), .fenceTypeBits(let p, _, _), .action(let p, _), .fenceRadius(let p),
+                 .horizontalFence(let p), .altitudeFence(let p), .verticalFence(let p), .armVoltage(let p):
+                add(p)
+            case .altitudeFrame(let p, _, let newName, let oldName):
+                add(p); add(newName); add(oldName)
+            case .anyPositive(let ps):
+                ps.forEach(add)
+            }
+        }
+        set.returnAltitude.forEach { add($0.name) }
+        set.systemId.forEach { add($0.name) }
+        return names
+    }
 
     /// Every required autopilot setting that is missing or unsafe, in check order. An empty list means it passes.
     ///
