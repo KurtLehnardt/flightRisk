@@ -57,7 +57,7 @@ class MissionHost private constructor(context: Context) {
     }
 
     /** The activity is going away for good: every Tello in flight lands (MAVLink drones keep their own failsafe). */
-    fun appStopped() = runner.appStop()
+    fun appStopped(timeoutMs: Long = LAND_WAIT_MS): List<String> = runner.appStopAndWait(timeoutMs)
 
     private fun decoderFor(id: String, onFrame: (Bitmap) -> Unit): NalDecoder {
         val decoder = H264Decoder(NATIVE_W, NATIVE_H, TARGET_W, TARGET_H, "mission-$id", onFrame)
@@ -76,6 +76,7 @@ class MissionHost private constructor(context: Context) {
     companion object {
         const val PROFILES_FILE = "drone-profiles.json"
         private const val LIVE_POLL_MS = 500L
+        private const val LAND_WAIT_MS = 2_000L
         private const val NATIVE_W = 960
         private const val NATIVE_H = 720
         private const val TARGET_W = 640

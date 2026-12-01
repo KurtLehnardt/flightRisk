@@ -173,6 +173,58 @@ class MissionRunnerTest {
     }
 
     @Test
+    fun appStopLandsATelloInFlightAndWaitsForTheAnswer() {
+        val tello = own(LoopbackTello())
+        readyTello(tello)
+        runner.fly(true)
+        await("airborne") { drone("t1").snapshot.airborne == true }
+        val unanswered = runner.appStopAndWait(5_000)
+        assertEquals(emptyList<String>(), unanswered)
+        assertTrue(tello.received.contains("land"))
+        assertEquals("the wait returns on the answer", LandStatus.ACKNOWLEDGED, runner.landResults.value["t1"])
+    }
+
+    @Test
+    fun appStopWaitIsBoundedWhenTheTelloNeverAnswers() {
+        val tello = own(LoopbackTello())
+        readyTello(tello)
+        runner.fly(true)
+        await("airborne") { drone("t1").snapshot.airborne == true }
+        tello.handler = { text -> com.flightrisk.mission.drone.tello.TelloReply(if (text == "land") null else "ok") }
+        val started = System.currentTimeMillis()
+        val unanswered = runner.appStopAndWait(300)
+        assertEquals(listOf("t1"), unanswered)
+        assertTrue(System.currentTimeMillis() - started < 2_000)
+    }
+
+    @Test
+    fun aTelloThatReportsNoTemperatureIsNotClearedToTakeOff() {
+        val tello = own(LoopbackTello())
+        tello.tempHigh = null
+        startTello(tello)
+        await("first state packet") { drone("t1").snapshot.batteryPct != null }
+        runner.plan(telloPlan(), setup())
+        runner.check()
+        await("problem") { runner.problems.value["t1"].orEmpty().isNotEmpty() }
+        val codes = runner.problems.value["t1"].orEmpty().map { it.code }
+        assertTrue(codes.toString(), "temperature_unknown" in codes)
+        assertTrue(runner.state.value.phase != MissionPhase.READY)
+        assertTrue(tello.received.none { it == "takeoff" })
+    }
+
+    @Test
+    fun aHotTelloIsRefusedFromItsReportedTemperature() {
+        val tello = own(LoopbackTello())
+        tello.tempHigh = 95
+        startTello(tello)
+        await("first state packet") { drone("t1").snapshot.batteryPct != null }
+        runner.plan(telloPlan(), setup())
+        runner.check()
+        await("problem") { runner.problems.value["t1"].orEmpty().isNotEmpty() }
+        assertEquals(listOf("temperature_high"), runner.problems.value["t1"].orEmpty().map { it.code })
+    }
+
+    @Test
     fun aLostTelloLinkIsMarkedLostAndLandIsKeptSending() {
         val tello = own(LoopbackTello())
         readyTello(tello)

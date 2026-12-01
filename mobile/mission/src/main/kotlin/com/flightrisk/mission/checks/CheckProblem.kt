@@ -33,6 +33,7 @@ object ProblemCodes {
     const val HOME_UNSET = "home_unset"
     const val HOME_OFFSET = "home_offset"
     const val TEMPERATURE_HIGH = "temperature_high"
+    const val TEMPERATURE_UNKNOWN = "temperature_unknown"
     const val CEILING_ABOVE_LIMIT = "ceiling_above_limit"
     const val ALTITUDE_LIMIT_UNKNOWN = "altitude_limit_unknown"
     const val VIDEO_NONE = "video_none"
