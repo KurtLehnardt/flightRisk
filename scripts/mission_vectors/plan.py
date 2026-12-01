@@ -7,8 +7,8 @@ and the plan-frame conversions ``frame_to_latlon`` and ``latlon_to_frame``.
 
 Every case is ``{"id", "input", "expect"}``. A refused input has ``expect.refusal`` with a stable ``id`` (derived from
 the Python ``ValueError`` text by ``REFUSAL_IDS``) and the Python ``message``; the phone words refusals itself, so
-only the id and the numbers in the message are contractual. Floats are written with Python's shortest round-trip
-form; the Kotlin and Swift ports compare with the tolerance named in ``tolerances``.
+only the id and the numbers in the message are contractual. Floats are rounded to 12 significant digits so the file is
+byte-identical across platforms; the Kotlin and Swift ports compare with the tolerance named in ``tolerances``.
 
 Interface for ``scripts/make_mission_core_vectors.py``: ``OUTPUTS`` and ``render``. Run with ``--check`` or ``--write``.
 """
@@ -231,8 +231,29 @@ def build() -> dict:
 OUTPUTS = {"plan_vectors.json": build}
 
 
+def _stable(value, key=""):
+    """Round every float so the file is byte-identical across platforms.
+
+    The last one or two bits of a float produced by trigonometric or power functions differ between libm builds
+    (macOS, glibc, the Windows runtime), so the shortest round-trip form is not byte-identical across platforms.
+    Latitudes and longitudes keep 12 decimal places (about 1e-7 m), which matters because the geometry test checks
+    them to 1e-6 m; every other float keeps 12 significant digits. Both are far finer than ``TOLERANCES``.
+    """
+    if isinstance(value, float):
+        if value != value or value in (float("inf"), float("-inf")):
+            return value
+        if key in ("lat", "lon"):
+            return round(value, 12)
+        return float("%.12g" % value)
+    if isinstance(value, dict):
+        return {k: _stable(v, k) for k, v in value.items()}
+    if isinstance(value, (list, tuple)):
+        return [_stable(v, key) for v in value]
+    return value
+
+
 def render(obj: dict) -> str:
-    return json.dumps(obj, indent=1, ensure_ascii=True, allow_nan=False) + "\n"
+    return json.dumps(_stable(obj), indent=1, ensure_ascii=True, allow_nan=False) + "\n"
 
 
 def main(argv=None) -> int:
