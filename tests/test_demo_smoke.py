@@ -310,7 +310,10 @@ def test_two_fake_edges_end_to_end(monkeypatch):
         ):
             time.sleep(0.01)
         skew = coordinator.skew_ms()
-        assert skew is not None and skew < 100.0
+        # The two fakes are 20 ms apart by design. The rest is thread wake-up latency, which reached 116 ms on a loaded
+        # hosted macOS runner. A bound of 250 ms still fails if the clock offsets (about 1235 s and -987 s) were not
+        # applied, because the skew would then be in the millions of ms.
+        assert skew is not None and skew < 250.0
 
         # Detections of one person from both drones merge into one map pin.
         spot_x = plan.zones[1].x_cm + 40.0

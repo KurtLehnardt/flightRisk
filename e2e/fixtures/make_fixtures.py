@@ -2,7 +2,7 @@
 
 Nothing here is a photograph. The "mannequin" is a flat-shaded figure drawn from ellipses and rectangles. The
 PNGs are deterministic (fixed drawing code, no randomness except a seeded generator), so ``--check`` can
-regenerate them in memory and compare hashes. The H.264 clip comes from ffmpeg's ``testsrc2`` pattern and is
+regenerate them in memory and compare hashes of the decoded pixels (the PNG bytes vary with the zlib build). The H.264 clip comes from ffmpeg's ``testsrc2`` pattern and is
 committed as a binary, so ``--check`` only verifies its hash against the manifest.
 
 Usage:
@@ -113,8 +113,15 @@ def make_clip(path: Path) -> None:
     subprocess.run(cmd, check=True)
 
 
+def pixel_hash(img: Image.Image) -> str:
+    """Hash of the decoded pixels. The PNG bytes depend on the zlib build, the pixels do not."""
+    rgb = img.convert("RGB")
+    return sha256(f"{rgb.width}x{rgb.height}".encode() + rgb.tobytes())
+
+
 def expected_hashes() -> dict[str, str]:
-    return {name: sha256(png_bytes(fn())) for name, fn in IMAGES.items()}
+    """Pixel hashes of a fresh render of every image."""
+    return {name: pixel_hash(fn()) for name, fn in IMAGES.items()}
 
 
 def load_manifest() -> dict:
@@ -126,7 +133,8 @@ def write(with_clip: bool) -> None:
     for name, fn in IMAGES.items():
         data = png_bytes(fn())
         (HERE / name).write_bytes(data)
-        files[name] = {"sha256": sha256(data), "kind": "image", "synthetic": True}
+        files[name] = {"sha256": sha256(data), "pixels_sha256": pixel_hash(Image.open(io.BytesIO(data))),
+                       "kind": "image", "synthetic": True}
     clip = HERE / CLIP
     if with_clip or not clip.exists():
         make_clip(clip)
@@ -139,7 +147,7 @@ def check() -> list[str]:
     problems: list[str] = []
     files = load_manifest()["files"]
     for name, want in expected_hashes().items():
-        if files.get(name, {}).get("sha256") != want:
+        if files.get(name, {}).get("pixels_sha256") != want:
             problems.append(f"manifest hash for {name} does not match the generator")
     for name, meta in files.items():
         p = HERE / name
@@ -147,6 +155,8 @@ def check() -> list[str]:
             problems.append(f"{name} is listed but missing")
         elif sha256(p.read_bytes()) != meta["sha256"]:
             problems.append(f"{name} differs from its manifest hash")
+        elif "pixels_sha256" in meta and pixel_hash(Image.open(p)) != meta["pixels_sha256"]:
+            problems.append(f"{name} pixels differ from the manifest")
     return problems
 
 

@@ -273,9 +273,16 @@ def _stalled_sender(mode: str):
 
             link.partition(UP, hold=(mode == "hold"), backpressure=(mode == "backpressure"))
             task = asyncio.ensure_future(sender())
+            # Wait until the sender stops making progress. A fixed one second window is enough on Linux and macOS,
+            # but the Windows TCP stack keeps growing its socket buffers for several seconds, so a few more
+            # messages trickle through before send() finally blocks. A sender that is never blocked finishes all
+            # 150 messages (or keeps advancing until the ceiling), which still fails the assertion.
             await asyncio.sleep(1.0)
-            mid = state["sent"]
-            await asyncio.sleep(0.6)
+            for _ in range(20):
+                mid = state["sent"]
+                await asyncio.sleep(0.6)
+                if task.done() or state["sent"] == mid:
+                    break
             blocked = task.done() is False and state["sent"] == mid
             link.heal()
             for _ in range(100):

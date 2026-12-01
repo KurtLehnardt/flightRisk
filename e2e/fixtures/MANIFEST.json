@@ -2,16 +2,19 @@
   "files": {
     "landscape.png": {
       "sha256": "f86e61fc9af8bdddfc16917ff62d1e91b89e5d8ea8b26e5aab3d0c8b6bab7e85",
+      "pixels_sha256": "61f322a0fd9496287d62b55a3954c1df568c98ca7a8a329d7c6cae252d75171c",
       "kind": "image",
       "synthetic": true
     },
     "mannequin.png": {
       "sha256": "be146e75076a6f2a16b6a15f8bd734154bf58fe0809e75c1d5fa1293e40c5376",
+      "pixels_sha256": "38f67129123a5945526e298162393b5863ad583888efff055de7cb5d03e5bbfd",
       "kind": "image",
       "synthetic": true
     },
     "mannequin_blurred.png": {
       "sha256": "02410fd902a97880bf28309dae4e437ccd48f5931a724594edf507420e6b5eee",
+      "pixels_sha256": "8f9e5c7165766e36882b8ef22146e1303007da750daca7a5746ff880ab022937",
       "kind": "image",
       "synthetic": true
     },
