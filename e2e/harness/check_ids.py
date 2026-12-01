@@ -29,7 +29,7 @@ def load_registry(root=ROOT):
     """Return (ids, system_subflows, errors). ids maps name to its entry plus '_file'."""
     ids, subflows, errors = {}, set(), []
     for path in sorted(glob.glob(os.path.join(root, "e2e", "ids", "*.yaml"))):
-        rel = os.path.relpath(path, root)
+        rel = os.path.relpath(path, root).replace(os.sep, "/")
         try:
             data = yaml.safe_load(open(path)) or {}
         except yaml.YAMLError as e:
@@ -112,7 +112,7 @@ def check_flows(ids, subflows, root, only=""):
     pats = [(_pattern(n), n) for n in ids]
     files = sorted(glob.glob(os.path.join(root, "e2e", "maestro", "**", "*.yaml"), recursive=True))
     for path in files:
-        rel = os.path.relpath(path, root)
+        rel = os.path.relpath(path, root).replace(os.sep, "/")
         if rel in subflows:
             continue
         used, errs = set(), []

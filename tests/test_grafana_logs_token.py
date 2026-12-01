@@ -205,7 +205,10 @@ def test_apply_creates_policy_token_and_files(repo, git_argv):
 
     xc = repo / "ios" / "Config" / "Secrets.local.xcconfig"
     for path in (props, xc):
-        assert stat.S_IMODE(path.stat().st_mode) == 0o600
+        # Windows reports 0o666 or 0o444 for every file and cannot express owner-only modes, so the mode is checked
+        # on POSIX only. The file content assertions below run everywhere.
+        if sys.platform != "win32":
+            assert stat.S_IMODE(path.stat().st_mode) == 0o600
     p_text, x_text = props.read_text(), xc.read_text()
     assert p_text.splitlines() == ["flightrisk.sentryDsn=keep-me",
                                    "flightrisk.lokiUrl=https://logs-prod-006.grafana.net",
