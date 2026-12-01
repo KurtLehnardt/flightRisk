@@ -128,6 +128,8 @@ final class MissionAppModelTests: XCTestCase {
         XCTAssertTrue(model.ui.landAll.enabled)
         model.landAll()
         await until("land result", model) { !model.ui.landAll.resultLines.isEmpty }
+        // The land packet travels over loopback UDP, so it can trail the result line by a moment.
+        await until("land packet", model) { !tello.commands(startingWith: "land").isEmpty }
         XCTAssertFalse(tello.commands(startingWith: "land").isEmpty)
     }
 
