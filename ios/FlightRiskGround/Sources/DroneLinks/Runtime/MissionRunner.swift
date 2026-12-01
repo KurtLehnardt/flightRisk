@@ -356,6 +356,21 @@ public actor MissionRunner {
         dispatch(.appStop)
     }
 
+    /// `appStop()`, then waits until every Land it sent is acknowledged or answered with nothing, at most `timeoutMs`.
+    /// Returns the drones whose Land had no answer yet when the wait ended (empty when all answered).
+    @discardableResult
+    public func appStopAndWait(timeoutMs: Int64 = 3_000) async -> [String] {
+        appStop()
+        let waiting = landTable.filter { $0.value == .sent }.map(\.key)
+        let deadline = ContinuousClock.now + .milliseconds(timeoutMs)
+        while true {
+            drain()
+            let open = waiting.filter { landTable[$0] == .sent }
+            if open.isEmpty || closed || ContinuousClock.now >= deadline { return open.sorted() }
+            try? await Task.sleep(nanoseconds: 20_000_000)
+        }
+    }
+
     /// Returns once every log line decided so far is written.
     public func flushLog() {
         drain()
@@ -473,11 +488,16 @@ public actor MissionRunner {
 
     private func preflightTello(_ id: String) {
         guard let (drone, setup) = planOf(id) else { return finishPreflight(id, [.altitudeLimitUnknown]) }
+        let temperature = tellos[id]?.boardTempHighC
         let input = PreflightInput(
             profile: PhoneParams.profileTello, floorPct: drone.floorPct, slotCm: drone.slotCm, ceilingCm: drone.ceilingCm,
             geofenceCm: drone.geofenceCm, altitudeLimitCm: setup.altitudeLimitCm, capOn: setup.capOn,
-            fleetSize: current.plan?.drones.count ?? 1, batteryPct: current.drone(id)?.snapshot.batteryPct)
-        finishPreflight(id, Preflight.problems(input))
+            fleetSize: current.plan?.drones.count ?? 1, batteryPct: current.drone(id)?.snapshot.batteryPct,
+            boardTempHighC: temperature)
+        var problems = Preflight.problems(input)
+        // Fail closed: a Tello that has not reported its board temperature is not cleared to take off.
+        if temperature == nil { problems.append(.temperatureUnknown) }
+        finishPreflight(id, problems)
     }
 
     private func preflightMavlink(_ drone: MavDrone) async {

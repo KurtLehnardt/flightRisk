@@ -124,6 +124,7 @@ public enum MissionText {
         case .homeNotSet: return "Home point not set"
         case .homeOffset(let dx, let dy, _): return moveText(dxCm: dx, dyCm: dy, number: number)
         case .tooHot: return "Drone too hot"
+        case .temperatureUnknown: return "Temperature unknown"
         case .ceilingAboveLimit(_, let limitCm): return "Plan is higher than the cap (\(Int((Double(limitCm) / 100).rounded())) m)"
         case .altitudeLimitUnknown: return "Height limit unknown"
         case .noLiveVideo: return "No video yet"

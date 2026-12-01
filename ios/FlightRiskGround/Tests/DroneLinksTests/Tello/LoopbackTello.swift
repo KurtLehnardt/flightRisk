@@ -21,6 +21,7 @@ final class LoopbackTello: @unchecked Sendable {
     private var _height = 80
     private var _tof: Int? = 88
     private var _battery = 90
+    private var _tempHigh: Int? = 62
     private var _streamState = true
     private var _statePort = 0
     private var _stateIntervalMs = 60
@@ -101,9 +102,10 @@ final class LoopbackTello: @unchecked Sendable {
             Thread.sleep(forTimeInterval: Double(interval) / 1000)
             lock.lock()
             let port = _statePort, on = _streamState, h = _height, tof = _tof ?? 0, bat = _battery
+            let tempField = _tempHigh.map { "temph:\($0);" } ?? ""
             lock.unlock()
             if port == 0 || !on { continue }
-            let text = "mid:-1;x:0;y:0;z:0;pitch:0;roll:0;yaw:0;vgx:0;vgy:0;vgz:0;templ:60;temph:62;" +
+            let text = "mid:-1;x:0;y:0;z:0;pitch:0;roll:0;yaw:0;vgx:0;vgy:0;vgz:0;templ:60;" + tempField +
                 "tof:\(tof);h:\(h);bat:\(bat);baro:1.0;time:0;agx:0.0;agy:0.0;agz:-1000.0;"
             sendTo(sendFd, Array(text.utf8), Self.address(host, port))
         }
@@ -116,6 +118,8 @@ final class LoopbackTello: @unchecked Sendable {
         get { lock.lock(); defer { lock.unlock() }; return _handler }
         set { lock.lock(); _handler = newValue; lock.unlock() }
     }
+    /// The `temph` the state packets carry; nil leaves the field out, as a drone that never reports one would.
+    var tempHigh: Int? { get { lock.lock(); defer { lock.unlock() }; return _tempHigh } set { lock.lock(); _tempHigh = newValue; lock.unlock() } }
     var height: Int { get { lock.lock(); defer { lock.unlock() }; return _height } set { lock.lock(); _height = newValue; lock.unlock() } }
     var tof: Int? { get { lock.lock(); defer { lock.unlock() }; return _tof } set { lock.lock(); _tof = newValue; lock.unlock() } }
     var streamState: Bool { get { lock.lock(); defer { lock.unlock() }; return _streamState } set { lock.lock(); _streamState = newValue; lock.unlock() } }

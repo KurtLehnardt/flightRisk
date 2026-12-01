@@ -14,6 +14,7 @@ final class MissionHost {
     let model: MissionAppModel
     let directLink: DirectDroneLink
     private var terminationObserver: NSObjectProtocol?
+    private var backgroundObserver: NSObjectProtocol?
 
     /// - Parameter observeTermination: when true, the app's termination lands every Tello in flight and closes the runner.
     init(
@@ -39,6 +40,21 @@ final class MissionHost {
             ) { [weak self] _ in
                 guard let self else { return }
                 Task { @MainActor in await self.model.shutdown() }
+            }
+            // Backgrounding is the reliable signal: a suspended or killed app never gets willTerminate.
+            backgroundObserver = NotificationCenter.default.addObserver(
+                forName: UIApplication.didEnterBackgroundNotification, object: nil, queue: .main
+            ) { [weak self] _ in
+                guard let self else { return }
+                var taskId = UIBackgroundTaskIdentifier.invalid
+                taskId = UIApplication.shared.beginBackgroundTask(withName: "mission-land") {
+                    UIApplication.shared.endBackgroundTask(taskId)
+                    taskId = .invalid
+                }
+                Task { @MainActor in
+                    await self.model.appBackgrounded()
+                    if taskId != .invalid { UIApplication.shared.endBackgroundTask(taskId) }
+                }
             }
         }
     }
