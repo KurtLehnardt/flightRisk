@@ -6,6 +6,10 @@ struct ContentView: View {
     @State private var selectedTab = 0
     @State private var confirmingDemo = false
     @State private var demoRefusal: String?
+    /// "Fly from this phone" or "Use a ground station". It follows the saved setting, which the Settings tab and the
+    /// mission's first screen both change.
+    @State private var phoneMode = UserDefaultsMissionSettings().phoneMode
+    @State private var linkedPhone: Bool?
     @Environment(\.scenePhase) private var scenePhase
 
     let viewModel: SearchViewModel
@@ -29,7 +33,8 @@ struct ContentView: View {
             TabView(selection: $selectedTab) {
                 searchTab
                     .tabItem {
-                        Label("Search", systemImage: "magnifyingglass")
+                        Label(showMission ? "Mission" : "Search",
+                              systemImage: showMission ? "airplane" : "magnifyingglass")
                     }
                     .tag(0)
                 targetTab
@@ -62,17 +67,35 @@ struct ContentView: View {
                         Label("Settings", systemImage: "gearshape")
                     }
                     .tag(2)
-                GroundView(viewModel: groundViewModel)
-                    .tabItem {
-                        Label("Ground", systemImage: "antenna.radiowaves.left.and.right")
-                    }
-                    .tag(3)
+                // The phone flies the drones itself in phone mode, so the Ground tab is hidden (the demo needs it).
+                if !phoneMode || demo.isActive {
+                    GroundView(viewModel: groundViewModel)
+                        .tabItem {
+                            Label("Ground", systemImage: "antenna.radiowaves.left.and.right")
+                        }
+                        .tag(3)
+                }
+            }
+            .background {
+                if showMission { MissionBridgeView(model: MissionHost.live.model, viewModel: viewModel) }
+            }
+            .task(id: phoneMode) { await connectDroneLink() }
+            .onReceive(NotificationCenter.default.publisher(for: UserDefaults.didChangeNotification)) { _ in
+                let saved = UserDefaultsMissionSettings().phoneMode
+                if saved != phoneMode { phoneMode = saved }
+            }
+            .onChange(of: phoneMode) { _, phone in
+                if phone && selectedTab == 3 && !demo.isActive { selectedTab = 0 }
             }
             // The banner sits above the tabs, never over them: nothing can be hidden under it,
             // the Ground tab's pinned LAND ALL bar included.
             .modifier(DemoBannerAbove(isActive: demo.isActive) { groundViewModel.stopDemo() })
             .onChange(of: demo.isActive) { _, active in
-                guard active else { return }
+                guard active else {
+                    // The Ground tab is hidden in phone mode once the demo ends.
+                    if phoneMode && selectedTab == 3 { selectedTab = 0 }
+                    return
+                }
                 // The demo replaces the drone search; a running search stops.
                 if viewModel.isSearching { viewModel.stopSearch(reason: "demo_started") }
                 selectedTab = 3
@@ -115,14 +138,20 @@ struct ContentView: View {
         if groundViewModel.isDemoActive { selectedTab = 3 }
     }
 
-    /// Gives the Search tab its drone link and the pipeline its drone video, once. The link is
-    /// the only video source: the phone's own camera is never used for searching.
+    /// True while the Mission flow replaces the Search tab: phone mode, and no demo.
+    private var showMission: Bool { phoneMode && !demo.isActive }
+
+    /// Gives the Search tab its drone link and the pipeline its drone video, once per mode. The link is
+    /// the only video source: the phone's own camera is never used for searching. In phone mode it is the mission's
+    /// video (`DirectDroneLink`); with a ground station it is the Ground tab's.
     private func connectDroneLink() async {
-        guard viewModel.droneLink == nil else { return }
-        let link = GroundDroneLink(groundViewModel)
+        guard linkedPhone != phoneMode else { return }
+        let phone = phoneMode
+        let link: any DroneLink = phone ? MissionHost.live.directLink : GroundDroneLink(groundViewModel)
         // The source goes in first, so a start tapped in between never runs without one.
         await pipeline?.setFrameSource(DroneFrameSource(link: link))
         viewModel.droneLink = link
+        linkedPhone = phone
     }
 
     /// The drone search, or during the demo a screen with a drawn placeholder and no camera.
@@ -131,9 +160,10 @@ struct ContentView: View {
         if demo.isActive {
             DemoTabPlaceholder(title: DemoTabPlaceholder.searchTitle, explanation: DemoTabPlaceholder.searchText,
                                identifier: "demo.search") { selectedTab = 3 }
+        } else if phoneMode {
+            MissionTab(model: MissionHost.live.model)
         } else {
             SearchView(viewModel: viewModel)
-                .task { await connectDroneLink() }
         }
     }
 

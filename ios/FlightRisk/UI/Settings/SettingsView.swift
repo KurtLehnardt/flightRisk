@@ -47,6 +47,7 @@ struct SettingsView: View {
         Form {
             sensitivitySection
             llmSection
+            MissionSettingsSection()
             GroundSettingsSection(viewModel: .live)
             DemoSettingsSection(viewModel: .live)
             matchingAlgorithmsSection
