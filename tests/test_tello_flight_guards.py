@@ -905,8 +905,11 @@ def test_packets_spread_like_a_tello_stream_settle(tello_on_wire):
 def test_a_drone_still_on_its_takeoff_point_does_not_settle(tello_on_wire):
     """Every packet must show the drone lifted (h above 10 cm, tof above 30 cm)."""
     ctrl, _wire = _airborne_controller(tello_on_wire)
-    thread, out = _settle_in_background(ctrl, timeout_s=1.0)
-    _feed(ctrl, [(5, 10)] * 6, gap_s=TELLO_STATE_S)
+    # Ten packets and a 1.5 s limit rather than six and 1 s: the settle only counts packets that arrive after the
+    # background thread has started, and on a loaded hosted runner that thread can start several packets late,
+    # leaving "too_few" as the reason instead of the one this test is about.
+    thread, out = _settle_in_background(ctrl, timeout_s=1.5)
+    _feed(ctrl, [(5, 10)] * 10, gap_s=TELLO_STATE_S)
     thread.join(WAIT_S)
     assert out == [None]
     assert ctrl.settle_reject_reason() in ("not_lifted", "stale")
