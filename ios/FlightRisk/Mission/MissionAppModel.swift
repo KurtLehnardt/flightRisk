@@ -462,14 +462,21 @@ final class MissionAppModel: ObservableObject, MissionController {
     /// The newest picture of every live drone, for the search pipeline's drone attribution.
     var liveDrones: Set<String> { frames.liveDrones() }
 
+    /// The app went to the background (`S-LIFECYCLE`): iOS may suspend or end it before any terminate callback, so
+    /// every Tello in flight lands now. Waits for the answers, bounded. The mission itself is kept.
+    func appBackgrounded(landTimeoutMs: Int64 = 3_000) async {
+        if shutDown { return }
+        await runner.appStopAndWait(timeoutMs: landTimeoutMs)
+        await runner.flushLog()
+    }
+
     /// The app is going away (`S-LIFECYCLE`): every Tello in flight lands, the log is written, then the sockets close.
     /// MAVLink drones are left to their own failsafe once the heartbeats stop.
-    func shutdown(settleMs: UInt64 = 300) async {
+    func shutdown(landTimeoutMs: Int64 = 3_000) async {
         if shutDown { return }
-        await runner.appStop()
+        // The land commands run in tasks of their own: wait for their answers, bounded, before the sockets close.
+        await runner.appStopAndWait(timeoutMs: landTimeoutMs)
         await runner.flushLog()
-        // The land commands run in tasks of their own; give them a moment before the sockets close.
-        try? await Task.sleep(nanoseconds: settleMs * 1_000_000)
         shutDown = true
         observer?.cancel()
         poller?.cancel()

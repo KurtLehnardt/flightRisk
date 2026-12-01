@@ -31,6 +31,9 @@ class LoopbackTello(host: String = "127.0.0.1") : AutoCloseable {
     @Volatile var height = 80
     @Volatile var tof: Int? = 88
     @Volatile var battery = 90
+
+    /** The `temph` the state packets carry; null leaves the field out, as a drone that never reports one would. */
+    @Volatile var tempHigh: Int? = 62
     @Volatile var streamState = true
 
     @Volatile private var running = true
@@ -67,7 +70,7 @@ class LoopbackTello(host: String = "127.0.0.1") : AutoCloseable {
             while (running) {
                 Thread.sleep(stateIntervalMs)
                 if (statePort == 0 || !streamState) continue
-                val text = "mid:-1;x:0;y:0;z:0;pitch:0;roll:0;yaw:0;vgx:0;vgy:0;vgz:0;templ:60;temph:62;" +
+                val text = "mid:-1;x:0;y:0;z:0;pitch:0;roll:0;yaw:0;vgx:0;vgy:0;vgz:0;templ:60;${tempHigh?.let { "temph:$it;" } ?: ""}" +
                     "tof:${tof ?: 0};h:$height;bat:$battery;baro:1.0;time:0;agx:0.0;agy:0.0;agz:-1000.0;"
                 val bytes = text.toByteArray()
                 runCatching { stateSocket.send(DatagramPacket(bytes, bytes.size, address, statePort)) }

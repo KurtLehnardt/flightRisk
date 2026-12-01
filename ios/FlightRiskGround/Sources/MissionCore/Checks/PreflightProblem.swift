@@ -75,6 +75,8 @@ public indirect enum PreflightProblem: Equatable, Sendable {
     case noLiveVideo
     /// The drone is too hot to take off. It carries no number on purpose: the threshold is never shown.
     case tooHot
+    /// The drone has not reported its temperature, so the check cannot clear it. Takeoff is refused until it does.
+    case temperatureUnknown
 
     // Altitude (6.3).
 
@@ -114,6 +116,7 @@ public indirect enum PreflightProblem: Equatable, Sendable {
         case .homeOffset: return "home_offset"
         case .noLiveVideo: return "video_none"
         case .tooHot: return "temperature_high"
+        case .temperatureUnknown: return "temperature_unknown"
         case .altitudeLimitUnknown: return "altitude_limit_unknown"
         case .ceilingAboveLimit: return "ceiling_above_limit"
         }
@@ -125,7 +128,7 @@ public indirect enum PreflightProblem: Equatable, Sendable {
         case .failsafe(let inner):
             return inner.param
         case .autopilotUnknown, .batteryUnknown, .batteryBelowTakeoff, .batteryNotAboveFloor, .gpsNo3dFix,
-             .gpsFewSatellites, .homeNotSet, .homeOffset, .noLiveVideo, .tooHot, .altitudeLimitUnknown,
+             .gpsFewSatellites, .homeNotSet, .homeOffset, .noLiveVideo, .tooHot, .temperatureUnknown, .altitudeLimitUnknown,
              .ceilingAboveLimit:
             return nil
         case .unreadable(let p), .fenceDisabled(let p, _), .fenceTypeNoCircle(let p, _), .fenceTypeNoAltMax(let p, _),
@@ -147,7 +150,8 @@ public indirect enum PreflightProblem: Equatable, Sendable {
         case .failsafe(let inner):
             return inner.value
         case .autopilotUnknown, .unreadable, .returnAltitudeUnreadable, .systemIdUnreadable,
-             .lowBatteryThresholdUnset, .batteryUnknown, .homeNotSet, .noLiveVideo, .tooHot, .altitudeLimitUnknown:
+             .lowBatteryThresholdUnset, .batteryUnknown, .homeNotSet, .noLiveVideo, .tooHot, .temperatureUnknown,
+             .altitudeLimitUnknown:
             return nil
         case .homeOffset(let dx, let dy, _):
             guard let dx, let dy else { return nil }

@@ -108,7 +108,7 @@ final class MissionPolicyTests: XCTestCase {
             .batteryUnknown, .batteryBelowTakeoff(pct: 20, minPct: 30), .batteryNotAboveFloor(pct: 30, floorPct: 30),
             .gpsNo3dFix(fixType: 2), .gpsFewSatellites(count: 4, need: 8), .homeNotSet,
             .homeOffset(dxCm: 1200, dyCm: 0, maxCm: 500), .homeOffset(dxCm: nil, dyCm: nil, maxCm: 500), .noLiveVideo,
-            .tooHot, .altitudeLimitUnknown, .ceilingAboveLimit(ceilingCm: 1500, limitCm: 1000),
+            .tooHot, .temperatureUnknown, .altitudeLimitUnknown, .ceilingAboveLimit(ceilingCm: 1500, limitCm: 1000),
         ]
         return inner.map { .failsafe($0) } + other
     }

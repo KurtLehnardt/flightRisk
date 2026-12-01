@@ -237,6 +237,58 @@ final class MissionRunnerTests: XCTestCase {
         XCTAssertTrue(tello.received.dropFirst(at).allSatisfy { !($0.hasPrefix("forward") || $0.hasPrefix("right") || $0 == "takeoff") })
     }
 
+    func testAppStopLandsATelloInFlightAndWaitsForTheAnswer() async throws {
+        let tello = LoopbackTello(); closers.append { tello.close() }
+        try await readyTello(tello)
+        _ = await runner.fly(targetSet: true)
+        await wait("takeoff sent") { tello.received.contains("takeoff") }
+        await wait("airborne") { await self.drone("t1")?.state.isInFlight == true }
+        let unanswered = await runner.appStopAndWait(timeoutMs: 5_000)
+        XCTAssertEqual(unanswered, [])
+        XCTAssertTrue(tello.received.contains("land"))
+        let results = await runner.landResults
+        XCTAssertEqual(results["t1"], .acknowledged, "the wait returns on the answer, not on a fixed delay")
+    }
+
+    func testAppStopWaitIsBoundedWhenTheTelloNeverAnswers() async throws {
+        let tello = LoopbackTello(); closers.append { tello.close() }
+        try await readyTello(tello)
+        _ = await runner.fly(targetSet: true)
+        await wait("airborne") { await self.drone("t1")?.state.isInFlight == true }
+        tello.handler = { text in text == "land" ? TelloReply(nil) : TelloReply("ok") }
+        let started = Date()
+        let unanswered = await runner.appStopAndWait(timeoutMs: 300)
+        XCTAssertEqual(unanswered, ["t1"])
+        XCTAssertLessThan(Date().timeIntervalSince(started), 2.0)
+    }
+
+    func testATelloThatReportsNoTemperatureIsNotClearedToTakeOff() async throws {
+        let tello = LoopbackTello(); closers.append { tello.close() }
+        tello.tempHigh = nil
+        await startTello(tello)
+        await wait("first state packet") { await self.drone("t1")?.snapshot.batteryPct != nil }
+        _ = try await runner.plan(telloPlan(), setup: setup())
+        await runner.check()
+        await wait("problem") { await self.runner.problems["t1"]?.isEmpty == false }
+        let problems = await runner.problems["t1"] ?? []
+        XCTAssertTrue(problems.contains(.temperatureUnknown), "\(problems)")
+        let phase = await runner.state.phase
+        XCTAssertNotEqual(phase, .ready)
+        XCTAssertFalse(tello.received.contains("takeoff"))
+    }
+
+    func testAHotTelloIsRefusedFromItsReportedTemperature() async throws {
+        let tello = LoopbackTello(); closers.append { tello.close() }
+        tello.tempHigh = 95
+        await startTello(tello)
+        await wait("first state packet") { await self.drone("t1")?.snapshot.batteryPct != nil }
+        _ = try await runner.plan(telloPlan(), setup: setup())
+        await runner.check()
+        await wait("problem") { await self.runner.problems["t1"]?.isEmpty == false }
+        let problems = await runner.problems["t1"] ?? []
+        XCTAssertEqual(problems, [.tooHot])
+    }
+
     func testLandAllIsEnabledWithoutAPlanOrSearchAndReachesEveryDrone() async throws {
         let a = LoopbackTello(); let b = LoopbackTello()
         closers.append { a.close(); b.close() }

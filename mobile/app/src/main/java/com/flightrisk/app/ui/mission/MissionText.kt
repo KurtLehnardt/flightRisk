@@ -142,6 +142,7 @@ object MissionText {
             ProblemCodes.HOME_UNSET -> "Home point not set"
             ProblemCodes.HOME_OFFSET -> moveText(problem, number)
             ProblemCodes.TEMPERATURE_HIGH -> "Drone too hot"
+            ProblemCodes.TEMPERATURE_UNKNOWN -> "Temperature unknown"
             ProblemCodes.CEILING_ABOVE_LIMIT ->
                 "Plan is higher than the cap (${(problem.numbers["limit_cm"] ?: 0.0).div(100).roundToInt()} m)"
             ProblemCodes.ALTITUDE_LIMIT_UNKNOWN -> "Height limit unknown"

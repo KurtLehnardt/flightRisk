@@ -310,6 +310,22 @@ class MissionRunner(
     /** Android `onDestroy` (`S-LIFECYCLE`): every Tello in flight lands. MAVLink drones are left to their GCS failsafe. */
     fun appStop() = dispatch(Event.AppStop)
 
+    /**
+     * [appStop], then blocks until every Land it sent is acknowledged or answered with nothing, at most [timeoutMs].
+     * Returns the drones whose Land had no answer yet when the wait ended (empty when all answered). Call it off any
+     * thread the land answers need; the answers arrive on the adapters' own threads.
+     */
+    fun appStopAndWait(timeoutMs: Long = 2_000): List<String> {
+        appStop()
+        val waiting = landFlow.value.filterValues { it == LandStatus.SENT }.keys
+        val deadline = System.nanoTime() + timeoutMs * 1_000_000
+        while (true) {
+            val open = waiting.filter { landFlow.value[it] == LandStatus.SENT }
+            if (open.isEmpty() || closed || System.nanoTime() >= deadline) return open.sorted()
+            Thread.sleep(10)
+        }
+    }
+
     // -------------------------------------------------------------------------------------------------------------
     // The event loop
 
@@ -463,6 +479,7 @@ class MissionRunner(
 
     private fun preflightTello(id: String) {
         val (drone, s) = planOf(id) ?: return finishPreflight(id, listOf(CheckProblem("not_planned")))
+        val temperature = tellos[id]?.boardTempHighC
         val input = PreflightInput(
             profile = com.flightrisk.mission.params.PhoneParams.PROFILE_TELLO,
             floorPct = drone.floorPct,
@@ -473,8 +490,12 @@ class MissionRunner(
             capOn = s.capOn,
             fleetSize = current.plan?.drones?.size ?: 1,
             batteryPct = current.drone(id)?.snapshot?.batteryPct,
+            boardTempHighC = temperature,
         )
-        finishPreflight(id, Preflight.problems(input))
+        val problems = Preflight.problems(input).toMutableList()
+        // Fail closed: a Tello that has not reported its board temperature is not cleared to take off.
+        if (temperature == null) problems += CheckProblem(com.flightrisk.mission.checks.ProblemCodes.TEMPERATURE_UNKNOWN)
+        finishPreflight(id, problems)
     }
 
     private suspend fun preflightMavlink(drone: MavDrone) {

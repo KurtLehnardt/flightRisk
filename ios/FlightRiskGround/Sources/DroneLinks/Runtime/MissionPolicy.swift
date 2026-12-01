@@ -146,6 +146,8 @@ public enum ProblemText {
             return "No drone is sending live video. The search needs it."
         case .tooHot:
             return "The drone is too hot to take off. Let it cool down."
+        case .temperatureUnknown:
+            return "The drone has not reported its temperature yet, so it cannot take off. Wait a moment, then check again."
         case .altitudeLimitUnknown:
             return "The altitude limit for this drone could not be worked out."
         case .ceilingAboveLimit(let ceilingCm, let limitCm):

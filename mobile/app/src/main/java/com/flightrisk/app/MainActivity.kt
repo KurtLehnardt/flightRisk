@@ -1109,6 +1109,15 @@ class MainActivity : ComponentActivity() {
         droneManager?.onActivityPause()
     }
 
+    /**
+     * Going to the background lands every Tello in flight and waits, bounded, for the answers: the process can be
+     * killed after this point without any `onDestroy`. A rotation keeps the mission.
+     */
+    override fun onStop() {
+        if (!isChangingConfigurations) com.flightrisk.app.mission.MissionHost.peek()?.appStopped()
+        super.onStop()
+    }
+
     override fun onDestroy() {
         // Clean up pipeline
         pipelineSetupJob?.cancel()

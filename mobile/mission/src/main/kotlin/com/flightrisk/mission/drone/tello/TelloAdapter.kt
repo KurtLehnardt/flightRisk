@@ -117,7 +117,11 @@ class TelloAdapter(
     private val readings = ArrayDeque<StateReading>()
     private var heightCm: Int? = null
     private var batteryPct: Int? = null
+    @Volatile private var tempHighC: Int? = null
     private var lastSentTelemetry: List<Any?>? = null
+
+    /** The board temperature (`temph` of the state packet, degrees C), or null until the drone has reported one. */
+    val boardTempHighC: Int? get() = tempHighC
 
     /** The local port the state stream listens on once connected (differs from the config only for port 0). */
     val localStatePort: Int get() = stateSocket?.localPort ?: -1
@@ -583,6 +587,7 @@ class TelloAdapter(
             heightCm = h
         }
         if (bat != null) batteryPct = bat
+        fields["temph"]?.toIntOrNull()?.let { tempHighC = it }
         telemetry(now, force = false)
     }
 

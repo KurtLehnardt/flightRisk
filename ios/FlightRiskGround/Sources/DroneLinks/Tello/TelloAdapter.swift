@@ -166,6 +166,7 @@ public final class TelloAdapter: @unchecked Sendable {
     private let readings = Locked<[StateReading]>([])
     private let heightCm = Locked<Int?>(nil)
     private let batteryPct = Locked<Int?>(nil)
+    private let tempHighC = Locked<Int?>(nil)
     private let lastTelemetry = Locked<TelemetryKey?>(nil)
     private let overflowResets = Locked(0)
 
@@ -274,6 +275,9 @@ public final class TelloAdapter: @unchecked Sendable {
         stateChannel.value = nil
         videoChannel.value = nil
     }
+
+    /// The board temperature (`temph` of the state packet, degrees C), or nil until the drone has reported one.
+    public var boardTempHighC: Int? { tempHighC.value }
 
     /// Sends `emergency` at once, without waiting for the command channel. Only for a flyaway or entanglement.
     @discardableResult
@@ -640,6 +644,7 @@ public final class TelloAdapter: @unchecked Sendable {
             heightCm.value = h
         }
         if let bat { batteryPct.value = bat }
+        if let tempHigh = fields["temph"].flatMap({ Int($0) }) { tempHighC.value = tempHigh }
         telemetry(at, force: false)
     }
 
