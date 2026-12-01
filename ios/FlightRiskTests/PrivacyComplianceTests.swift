@@ -49,6 +49,7 @@ final class PrivacyComplianceTests: XCTestCase {
         }
         let local = try XCTUnwrap(plist["NSLocalNetworkUsageDescription"] as? String, file: file, line: line)
         XCTAssertFalse(local.localizedCaseInsensitiveContains("Tello"), file: file, line: line)
+        XCTAssertTrue(local.localizedCaseInsensitiveContains("drones"), file: file, line: line)
         XCTAssertTrue(local.localizedCaseInsensitiveContains("ground station"), file: file, line: line)
 
         let ats = try XCTUnwrap(plist["NSAppTransportSecurity"] as? [String: Any], file: file, line: line)
