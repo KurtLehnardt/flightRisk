@@ -7,7 +7,7 @@ and the plan-frame conversions ``frame_to_latlon`` and ``latlon_to_frame``.
 
 Every case is ``{"id", "input", "expect"}``. A refused input has ``expect.refusal`` with a stable ``id`` (derived from
 the Python ``ValueError`` text by ``REFUSAL_IDS``) and the Python ``message``; the phone words refusals itself, so
-only the id and the numbers in the message are contractual. Floats are rounded to 12 significant digits so the file is
+only the id and the numbers in the message are contractual. Floats are rounded to 12 significant digits (cm fields to 6 decimals, which also removes the sign of zero) so the file is
 byte-identical across platforms; the Kotlin and Swift ports compare with the tolerance named in ``tolerances``.
 
 Interface for ``scripts/make_mission_core_vectors.py``: ``OUTPUTS`` and ``render``. Run with ``--check`` or ``--write``.
@@ -243,8 +243,12 @@ def _stable(value, key=""):
         if value != value or value in (float("inf"), float("-inf")):
             return value
         if key in ("lat", "lon"):
-            return round(value, 12)
-        return float("%.12g" % value)
+            return round(value, 12) + 0.0
+        if key.endswith("_cm"):
+            # Round-trip residuals (back_x_cm, or a coordinate that is exactly zero) are cancellation noise of 1e-15 to
+            # 1e-8 that differs by platform in every digit, and the sign of a zero differs too. Fix them to 1e-6 cm.
+            return round(value, 6) + 0.0
+        return float("%.12g" % value) + 0.0
     if isinstance(value, dict):
         return {k: _stable(v, k) for k, v in value.items()}
     if isinstance(value, (list, tuple)):
