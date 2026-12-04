@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import itertools
+import signal
 import threading
 import time
 from collections.abc import Callable
@@ -426,3 +427,24 @@ def _no_installed_midas_weights(monkeypatch, tmp_path_factory):
 
     absent = tmp_path_factory.getbasetemp() / "no-midas-weights" / midas_model.WEIGHTS_FILENAME
     monkeypatch.setattr(midas_model, "DEFAULT_WEIGHTS_PATH", absent)
+
+
+@pytest.fixture(autouse=True)
+def _restore_sigint_for_child_processes():
+    """Let child processes receive Ctrl+C even when pytest was started as a background job.
+
+    A non-interactive shell starts a job run with ``&`` (or ``nohup``) with SIGINT ignored,
+    and every child inherits that. Tests that stop a launched child with SIGINT (the launcher
+    process manager, the fake fleet shim) then never see it exit within the grace period.
+    """
+    if threading.current_thread() is not threading.main_thread():
+        yield
+        return
+    previous = signal.getsignal(signal.SIGINT)
+    if previous is signal.SIG_IGN:
+        signal.signal(signal.SIGINT, signal.default_int_handler)
+    try:
+        yield
+    finally:
+        if previous is signal.SIG_IGN:
+            signal.signal(signal.SIGINT, previous)
