@@ -1,0 +1,5 @@
+# iOS mission screen identifiers (phone-only plan task I2).
+# Every mission.* id is carried by both apps, so the registry declares each one once, in mission-android.yaml, with
+# the iOS source ios/FlightRiskGround/Sources/MissionUI/MissionScreens.swift beside the Android source. A second
+# declaration here would be a duplicate id. This file exists so the iOS side has its own registry entry point.
+ids: {}

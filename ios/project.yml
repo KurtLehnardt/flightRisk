@@ -50,6 +50,12 @@ targets:
         product: SocketIOMini
       - package: FlightRiskGround
         product: PersonVision
+      - package: FlightRiskGround
+        product: MissionCore
+      - package: FlightRiskGround
+        product: DroneLinks
+      - package: FlightRiskGround
+        product: MissionUI
     configFiles:
       Debug: Config/Signing.xcconfig
       Release: Config/Signing.xcconfig
@@ -139,7 +145,7 @@ targets:
           NSAllowsLocalNetworking: true
         NSCameraUsageDescription: "FlightRisk uses your camera to take the target photo."
         NSLocationWhenInUseUsageDescription: "FlightRisk attaches GPS coordinates to match alerts so you can navigate to the location."
-        NSLocalNetworkUsageDescription: "FlightRisk connects to the ground station address you enter in Settings, over your local network, to show its status and send commands."
+        NSLocalNetworkUsageDescription: "FlightRisk connects to your drones over their Wi-Fi, and to the ground station address you enter in Settings if you use one, to fly missions, show status and send commands."
         NSPhotoLibraryUsageDescription: "FlightRisk needs access to your photo library to select a target reference photo."
   FlightRiskTests:
     type: bundle.unit-test

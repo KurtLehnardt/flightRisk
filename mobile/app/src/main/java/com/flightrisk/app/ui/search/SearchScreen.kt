@@ -573,7 +573,7 @@ private fun SearchNotReadyCard(
                 Spacer(modifier = Modifier.height(16.dp))
                 Button(
                     onClick = onSetUpTarget,
-                    modifier = Modifier.sizeIn(minHeight = 48.dp),
+                    modifier = Modifier.sizeIn(minHeight = 48.dp).testTag("search.setUpTarget"),
                 ) {
                     Text(stringResource(R.string.search_no_target_action))
                 }
@@ -799,7 +799,8 @@ private fun MatchAlertCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp),
+            .padding(horizontal = 16.dp)
+            .testTag("match.card"),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceVariant,
         ),
@@ -891,7 +892,8 @@ private fun MatchAlertCard(
                         onClick = { onNavigate(matchEntry.latitude, matchEntry.longitude) },
                         modifier = Modifier
                             .weight(1f)
-                            .sizeIn(minHeight = 48.dp),
+                            .sizeIn(minHeight = 48.dp)
+                            .testTag("match.navigate"),
                     ) {
                         Icon(
                             imageVector = Icons.Default.LocationOn,
@@ -912,7 +914,8 @@ private fun MatchAlertCard(
                     ),
                     modifier = Modifier
                         .weight(1f)
-                        .sizeIn(minHeight = 48.dp),
+                        .sizeIn(minHeight = 48.dp)
+                        .testTag("match.confirm"),
                 ) {
                     Text("CONFIRM")
                 }
@@ -926,7 +929,8 @@ private fun MatchAlertCard(
                     ),
                     modifier = Modifier
                         .weight(1f)
-                        .sizeIn(minHeight = 48.dp),
+                        .sizeIn(minHeight = 48.dp)
+                        .testTag("match.notMine"),
                 ) {
                     Text("NOT MY CHILD")
                 }
@@ -934,7 +938,7 @@ private fun MatchAlertCard(
                 // Dismiss button
                 IconButton(
                     onClick = onDismiss,
-                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp),
+                    modifier = Modifier.sizeIn(minWidth = 48.dp, minHeight = 48.dp).testTag("match.dismiss"),
                 ) {
                     Icon(
                         imageVector = Icons.Default.Close,
@@ -987,7 +991,8 @@ private fun BottomActionBar(
                 )
             },
             modifier = Modifier
-                .sizeIn(minWidth = 200.dp, minHeight = 56.dp),
+                .sizeIn(minWidth = 200.dp, minHeight = 56.dp)
+                .testTag(if (isSearching) "search.stop" else "search.start"),
             shape = RoundedCornerShape(28.dp),
         ) {
             Icon(
@@ -1066,7 +1071,7 @@ private fun DroneConnectionCard(
                     )
                     TextButton(
                         onClick = onDisconnect,
-                        modifier = Modifier.sizeIn(minHeight = 48.dp),
+                        modifier = Modifier.sizeIn(minHeight = 48.dp).testTag("search.connecting.cancel"),
                     ) {
                         Text("Cancel", color = HudWhite)
                     }
@@ -1090,7 +1095,8 @@ private fun DroneConnectionCard(
                         onClick = onDisconnect,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .sizeIn(minHeight = 48.dp),
+                            .sizeIn(minHeight = 48.dp)
+                            .testTag("search.disconnect"),
                         colors = ButtonDefaults.outlinedButtonColors(contentColor = HudWhite),
                     ) {
                         Text("Disconnect")
@@ -1127,7 +1133,8 @@ private fun DroneConnectionCard(
                         onClick = onConnect,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .sizeIn(minHeight = 48.dp),
+                            .sizeIn(minHeight = 48.dp)
+                            .testTag("search.retry"),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = AlertRed,
                             contentColor = HudWhite,
@@ -1161,7 +1168,8 @@ private fun DroneConnectionCard(
                         onClick = onConnect,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .sizeIn(minHeight = 48.dp),
+                            .sizeIn(minHeight = 48.dp)
+                            .testTag("search.connectDrone"),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = DetectionBlue,
                             contentColor = HudWhite,
@@ -1401,7 +1409,7 @@ private fun DroneAlertBanner(
             }
             TextButton(
                 onClick = onDismiss,
-                modifier = Modifier.sizeIn(minHeight = 48.dp),
+                modifier = Modifier.sizeIn(minHeight = 48.dp).testTag("search.droneAlert.ok"),
             ) {
                 Text("OK", color = HudWhite, fontWeight = FontWeight.Bold)
             }

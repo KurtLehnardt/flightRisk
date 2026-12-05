@@ -1,0 +1,727 @@
+{
+ "schema": "flightrisk-diag-consent-cases/1",
+ "doc": "text.current is the shipped consent text version; text.material lists the versions that were material changes. A record is older than a material change when some m in material has record.text_version < m <= current.",
+ "screen_cases": [
+  {
+   "name": "first launch default on",
+   "record": null,
+   "verdict": "default_on",
+   "text": {
+    "current": 1,
+    "material": [
+     1
+    ]
+   },
+   "expect": {
+    "show": "notice",
+    "sharing": "pending"
+   }
+  },
+  {
+   "name": "first launch consent required",
+   "record": null,
+   "verdict": "consent_required",
+   "text": {
+    "current": 1,
+    "material": [
+     1
+    ]
+   },
+   "expect": {
+    "show": "prompt",
+    "sharing": "pending"
+   }
+  },
+  {
+   "name": "first launch ask",
+   "record": null,
+   "verdict": "ask",
+   "text": {
+    "current": 1,
+    "material": [
+     1
+    ]
+   },
+   "expect": {
+    "show": "prompt",
+    "sharing": "pending"
+   }
+  },
+  {
+   "name": "acknowledged default",
+   "record": {
+    "choice": "on",
+    "source": "default",
+    "text_version": 1,
+    "at": 1000
+   },
+   "verdict": "default_on",
+   "text": {
+    "current": 1,
+    "material": [
+     1
+    ]
+   },
+   "expect": {
+    "show": "none",
+    "sharing": "on"
+   }
+  },
+  {
+   "name": "shared after prompt",
+   "record": {
+    "choice": "on",
+    "source": "prompt",
+    "text_version": 1,
+    "at": 1000
+   },
+   "verdict": "consent_required",
+   "text": {
+    "current": 1,
+    "material": [
+     1
+    ]
+   },
+   "expect": {
+    "show": "none",
+    "sharing": "on"
+   }
+  },
+  {
+   "name": "declined after prompt",
+   "record": {
+    "choice": "off",
+    "source": "prompt",
+    "text_version": 1,
+    "at": 1000
+   },
+   "verdict": "consent_required",
+   "text": {
+    "current": 1,
+    "material": [
+     1
+    ]
+   },
+   "expect": {
+    "show": "none",
+    "sharing": "off"
+   }
+  },
+  {
+   "name": "opted out in settings, default region",
+   "record": {
+    "choice": "off",
+    "source": "settings",
+    "text_version": 1,
+    "at": 1000
+   },
+   "verdict": "default_on",
+   "text": {
+    "current": 1,
+    "material": [
+     1
+    ]
+   },
+   "expect": {
+    "show": "none",
+    "sharing": "off"
+   }
+  },
+  {
+   "name": "default record, user moved into the eu",
+   "record": {
+    "choice": "on",
+    "source": "default",
+    "text_version": 1,
+    "at": 1000
+   },
+   "verdict": "consent_required",
+   "text": {
+    "current": 1,
+    "material": [
+     1
+    ]
+   },
+   "expect": {
+    "show": "prompt",
+    "sharing": "pending"
+   }
+  },
+  {
+   "name": "default record, region now unclear",
+   "record": {
+    "choice": "on",
+    "source": "default",
+    "text_version": 1,
+    "at": 1000
+   },
+   "verdict": "ask",
+   "text": {
+    "current": 1,
+    "material": [
+     1
+    ]
+   },
+   "expect": {
+    "show": "prompt",
+    "sharing": "pending"
+   }
+  },
+  {
+   "name": "settings opt in counts as consent in the eu",
+   "record": {
+    "choice": "on",
+    "source": "settings",
+    "text_version": 1,
+    "at": 1000
+   },
+   "verdict": "consent_required",
+   "text": {
+    "current": 1,
+    "material": [
+     1
+    ]
+   },
+   "expect": {
+    "show": "none",
+    "sharing": "on"
+   }
+  },
+  {
+   "name": "material bump re-asks the eu",
+   "record": {
+    "choice": "on",
+    "source": "prompt",
+    "text_version": 1,
+    "at": 1000
+   },
+   "verdict": "consent_required",
+   "text": {
+    "current": 2,
+    "material": [
+     1,
+     2
+    ]
+   },
+   "expect": {
+    "show": "prompt",
+    "sharing": "pending"
+   }
+  },
+  {
+   "name": "material bump re-asks ask",
+   "record": {
+    "choice": "on",
+    "source": "prompt",
+    "text_version": 1,
+    "at": 1000
+   },
+   "verdict": "ask",
+   "text": {
+    "current": 2,
+    "material": [
+     1,
+     2
+    ]
+   },
+   "expect": {
+    "show": "prompt",
+    "sharing": "pending"
+   }
+  },
+  {
+   "name": "material bump re-shows the notice",
+   "record": {
+    "choice": "on",
+    "source": "default",
+    "text_version": 1,
+    "at": 1000
+   },
+   "verdict": "default_on",
+   "text": {
+    "current": 2,
+    "material": [
+     1,
+     2
+    ]
+   },
+   "expect": {
+    "show": "notice",
+    "sharing": "pending"
+   }
+  },
+  {
+   "name": "material bump, settings opt in, default region",
+   "record": {
+    "choice": "on",
+    "source": "settings",
+    "text_version": 1,
+    "at": 1000
+   },
+   "verdict": "default_on",
+   "text": {
+    "current": 2,
+    "material": [
+     1,
+     2
+    ]
+   },
+   "expect": {
+    "show": "notice",
+    "sharing": "pending"
+   }
+  },
+  {
+   "name": "minor bump shows nothing",
+   "record": {
+    "choice": "on",
+    "source": "prompt",
+    "text_version": 1,
+    "at": 1000
+   },
+   "verdict": "consent_required",
+   "text": {
+    "current": 2,
+    "material": [
+     1
+    ]
+   },
+   "expect": {
+    "show": "none",
+    "sharing": "on"
+   }
+  },
+  {
+   "name": "minor bump shows nothing, default region",
+   "record": {
+    "choice": "on",
+    "source": "default",
+    "text_version": 1,
+    "at": 1000
+   },
+   "verdict": "default_on",
+   "text": {
+    "current": 2,
+    "material": [
+     1
+    ]
+   },
+   "expect": {
+    "show": "none",
+    "sharing": "on"
+   }
+  },
+  {
+   "name": "material bump never re-asks an opt out",
+   "record": {
+    "choice": "off",
+    "source": "prompt",
+    "text_version": 1,
+    "at": 1000
+   },
+   "verdict": "consent_required",
+   "text": {
+    "current": 2,
+    "material": [
+     1,
+     2
+    ]
+   },
+   "expect": {
+    "show": "none",
+    "sharing": "off"
+   }
+  },
+  {
+   "name": "material bump never notices an opt out",
+   "record": {
+    "choice": "off",
+    "source": "settings",
+    "text_version": 1,
+    "at": 1000
+   },
+   "verdict": "default_on",
+   "text": {
+    "current": 2,
+    "material": [
+     1,
+     2
+    ]
+   },
+   "expect": {
+    "show": "none",
+    "sharing": "off"
+   }
+  },
+  {
+   "name": "record already at the material version",
+   "record": {
+    "choice": "on",
+    "source": "prompt",
+    "text_version": 2,
+    "at": 1000
+   },
+   "verdict": "consent_required",
+   "text": {
+    "current": 3,
+    "material": [
+     1,
+     2
+    ]
+   },
+   "expect": {
+    "show": "none",
+    "sharing": "on"
+   }
+  },
+  {
+   "name": "skipped a material version",
+   "record": {
+    "choice": "on",
+    "source": "prompt",
+    "text_version": 1,
+    "at": 1000
+   },
+   "verdict": "consent_required",
+   "text": {
+    "current": 3,
+    "material": [
+     1,
+     2
+    ]
+   },
+   "expect": {
+    "show": "prompt",
+    "sharing": "pending"
+   }
+  }
+ ],
+ "action_cases": [
+  {
+   "name": "acknowledge the notice",
+   "record": null,
+   "action": "acknowledge",
+   "now": 5000,
+   "text": {
+    "current": 1,
+    "material": [
+     1
+    ]
+   },
+   "expect": {
+    "record": {
+     "choice": "on",
+     "source": "default",
+     "text_version": 1,
+     "at": 5000
+    },
+    "effects": [
+     "enable_sinks"
+    ]
+   }
+  },
+  {
+   "name": "share at the prompt",
+   "record": null,
+   "action": "share",
+   "now": 5000,
+   "text": {
+    "current": 1,
+    "material": [
+     1
+    ]
+   },
+   "expect": {
+    "record": {
+     "choice": "on",
+     "source": "prompt",
+     "text_version": 1,
+     "at": 5000
+    },
+    "effects": [
+     "enable_sinks"
+    ]
+   }
+  },
+  {
+   "name": "decline at the prompt",
+   "record": null,
+   "action": "decline",
+   "now": 5000,
+   "text": {
+    "current": 1,
+    "material": [
+     1
+    ]
+   },
+   "expect": {
+    "record": {
+     "choice": "off",
+     "source": "prompt",
+     "text_version": 1,
+     "at": 5000
+    },
+    "effects": [
+     "cancel_uploads",
+     "purge_queue",
+     "disable_sinks",
+     "rotate_id"
+    ]
+   }
+  },
+  {
+   "name": "opt out in settings",
+   "record": {
+    "choice": "on",
+    "source": "default",
+    "text_version": 1,
+    "at": 1000
+   },
+   "action": "settings_off",
+   "now": 5000,
+   "text": {
+    "current": 1,
+    "material": [
+     1
+    ]
+   },
+   "expect": {
+    "record": {
+     "choice": "off",
+     "source": "settings",
+     "text_version": 1,
+     "at": 5000
+    },
+    "effects": [
+     "cancel_uploads",
+     "purge_queue",
+     "disable_sinks",
+     "rotate_id"
+    ]
+   }
+  },
+  {
+   "name": "opt back in from settings",
+   "record": {
+    "choice": "off",
+    "source": "prompt",
+    "text_version": 1,
+    "at": 1000
+   },
+   "action": "settings_on",
+   "now": 5000,
+   "text": {
+    "current": 1,
+    "material": [
+     1
+    ]
+   },
+   "expect": {
+    "record": {
+     "choice": "on",
+     "source": "settings",
+     "text_version": 1,
+     "at": 5000
+    },
+    "effects": [
+     "enable_sinks"
+    ]
+   }
+  },
+  {
+   "name": "re-ask answered share",
+   "record": {
+    "choice": "on",
+    "source": "prompt",
+    "text_version": 1,
+    "at": 1000
+   },
+   "action": "share",
+   "now": 5000,
+   "text": {
+    "current": 2,
+    "material": [
+     1,
+     2
+    ]
+   },
+   "expect": {
+    "record": {
+     "choice": "on",
+     "source": "prompt",
+     "text_version": 2,
+     "at": 5000
+    },
+    "effects": []
+   }
+  },
+  {
+   "name": "re-ask answered decline",
+   "record": {
+    "choice": "on",
+    "source": "prompt",
+    "text_version": 1,
+    "at": 1000
+   },
+   "action": "decline",
+   "now": 5000,
+   "text": {
+    "current": 2,
+    "material": [
+     1,
+     2
+    ]
+   },
+   "expect": {
+    "record": {
+     "choice": "off",
+     "source": "prompt",
+     "text_version": 2,
+     "at": 5000
+    },
+    "effects": [
+     "cancel_uploads",
+     "purge_queue",
+     "disable_sinks",
+     "rotate_id"
+    ]
+   }
+  },
+  {
+   "name": "re-shown notice acknowledged",
+   "record": {
+    "choice": "on",
+    "source": "settings",
+    "text_version": 1,
+    "at": 1000
+   },
+   "action": "acknowledge",
+   "now": 5000,
+   "text": {
+    "current": 2,
+    "material": [
+     1,
+     2
+    ]
+   },
+   "expect": {
+    "record": {
+     "choice": "on",
+     "source": "default",
+     "text_version": 2,
+     "at": 5000
+    },
+    "effects": []
+   }
+  },
+  {
+   "name": "settings on while on",
+   "record": {
+    "choice": "on",
+    "source": "prompt",
+    "text_version": 1,
+    "at": 1000
+   },
+   "action": "settings_on",
+   "now": 5000,
+   "text": {
+    "current": 1,
+    "material": [
+     1
+    ]
+   },
+   "expect": {
+    "record": {
+     "choice": "on",
+     "source": "settings",
+     "text_version": 1,
+     "at": 5000
+    },
+    "effects": []
+   }
+  },
+  {
+   "name": "settings off while off",
+   "record": {
+    "choice": "off",
+    "source": "prompt",
+    "text_version": 1,
+    "at": 1000
+   },
+   "action": "settings_off",
+   "now": 5000,
+   "text": {
+    "current": 1,
+    "material": [
+     1
+    ]
+   },
+   "expect": {
+    "record": {
+     "choice": "off",
+     "source": "settings",
+     "text_version": 1,
+     "at": 5000
+    },
+    "effects": [
+     "cancel_uploads",
+     "purge_queue",
+     "disable_sinks",
+     "rotate_id"
+    ]
+   }
+  },
+  {
+   "name": "delete local data keeps the choice",
+   "record": {
+    "choice": "on",
+    "source": "prompt",
+    "text_version": 1,
+    "at": 1000
+   },
+   "action": "delete_local_data",
+   "now": 5000,
+   "text": {
+    "current": 1,
+    "material": [
+     1
+    ]
+   },
+   "expect": {
+    "record": {
+     "choice": "on",
+     "source": "prompt",
+     "text_version": 1,
+     "at": 1000
+    },
+    "effects": [
+     "cancel_uploads",
+     "purge_queue",
+     "clear_local_ring",
+     "rotate_id"
+    ]
+   }
+  },
+  {
+   "name": "delete local data before any choice",
+   "record": null,
+   "action": "delete_local_data",
+   "now": 5000,
+   "text": {
+    "current": 1,
+    "material": [
+     1
+    ]
+   },
+   "expect": {
+    "record": null,
+    "effects": [
+     "cancel_uploads",
+     "purge_queue",
+     "clear_local_ring",
+     "rotate_id"
+    ]
+   }
+  }
+ ]
+}

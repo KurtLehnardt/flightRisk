@@ -1,0 +1,605 @@
+{
+ "schema": "flightrisk-diag-events/1",
+ "record": {
+  "doc": "One JSON object per record. f holds only the event's allowed fields after scrubbing.",
+  "keys": {
+   "v": "Record format version, 1.",
+   "ts": "Wall clock, milliseconds since the Unix epoch.",
+   "lvl": "d, i or e.",
+   "ev": "Event name from this file.",
+   "cid": "Correlation id of the enclosing action (16 lowercase hex characters) or null.",
+   "seq": "Per-session sequence number, from 1.",
+   "sess": "Session id, random per launch (16 lowercase hex characters).",
+   "app": "App version name.",
+   "plat": "android or ios.",
+   "f": "Fields."
+  }
+ },
+ "event_name_pattern": "^[a-z][a-z0-9_]*(\\.[a-z][a-z0-9_]*)*$",
+ "meta_fields": {
+  "_truncated": {
+   "type": "bool",
+   "doc": "Set by the record cap when one or more field values were replaced."
+  }
+ },
+ "events": {
+  "ui.action": {
+   "level": "i",
+   "doc": "Start and end of a user action opened by Diag.action; the record's cid is the action's id.",
+   "fields": {
+    "name": {
+     "type": "string",
+     "doc": "Action name, a code identifier such as mission.start."
+    },
+    "phase": {
+     "type": "string",
+     "doc": "start or end.",
+     "values": [
+      "start",
+      "end"
+     ]
+    },
+    "dur_ms": {
+     "type": "int",
+     "doc": "Duration, on the end record."
+    },
+    "outcome": {
+     "type": "string",
+     "doc": "ok, error or cancelled, on the end record.",
+     "values": [
+      "ok",
+      "error",
+      "cancelled"
+     ]
+    },
+    "parent_cid": {
+     "type": "string",
+     "doc": "The enclosing action's id when actions nest."
+    },
+    "error_type": {
+     "type": "string",
+     "doc": "Exception or error type name when the outcome is error."
+    }
+   }
+  },
+  "fn.enter": {
+   "level": "d",
+   "doc": "Handler entry, logged by Diag.trace.",
+   "fields": {
+    "fn": {
+     "type": "string",
+     "doc": "Function or handler name."
+    }
+   }
+  },
+  "fn.exit": {
+   "level": "d",
+   "doc": "Handler exit, logged by Diag.trace.",
+   "fields": {
+    "fn": {
+     "type": "string",
+     "doc": "Function or handler name."
+    },
+    "dur_ms": {
+     "type": "int",
+     "doc": "Duration."
+    },
+    "outcome": {
+     "type": "string",
+     "doc": "ok, error or cancelled.",
+     "values": [
+      "ok",
+      "error",
+      "cancelled"
+     ]
+    },
+    "error_type": {
+     "type": "string",
+     "doc": "Error type name when the outcome is error."
+    }
+   }
+  },
+  "machine.transition": {
+   "level": "d",
+   "doc": "One reducer step, logged by the runner so the reducer stays pure.",
+   "fields": {
+    "event": {
+     "type": "string",
+     "doc": "Event kind fed to the reducer."
+    },
+    "from": {
+     "type": "string",
+     "doc": "State before."
+    },
+    "to": {
+     "type": "string",
+     "doc": "State after."
+    },
+    "commands": {
+     "type": "int",
+     "doc": "Number of commands the step produced."
+    }
+   }
+  },
+  "mission.state": {
+   "level": "i",
+   "doc": "A mission state change.",
+   "fields": {
+    "from": {
+     "type": "string",
+     "doc": "State before."
+    },
+    "to": {
+     "type": "string",
+     "doc": "State after."
+    },
+    "drones": {
+     "type": "int",
+     "doc": "Drones in the mission."
+    },
+    "reason": {
+     "type": "string",
+     "doc": "Short reason code."
+    }
+   }
+  },
+  "mission.start": {
+   "level": "i",
+   "doc": "A mission starts flying.",
+   "fields": {
+    "drones": {
+     "type": "int",
+     "doc": "Drones in the mission."
+    },
+    "lanes": {
+     "type": "int",
+     "doc": "Planned lanes."
+    },
+    "area_m2": {
+     "type": "number",
+     "doc": "Search area."
+    },
+    "alt_m": {
+     "type": "number",
+     "doc": "Search altitude."
+    },
+    "home_lat": {
+     "type": "number",
+     "doc": "Home latitude.",
+     "location": "lat"
+    },
+    "home_lon": {
+     "type": "number",
+     "doc": "Home longitude.",
+     "location": "lon"
+    }
+   }
+  },
+  "mission.end": {
+   "level": "i",
+   "doc": "A mission ends.",
+   "fields": {
+    "outcome": {
+     "type": "string",
+     "doc": "Outcome code."
+    },
+    "dur_ms": {
+     "type": "int",
+     "doc": "Mission duration."
+    },
+    "alerts": {
+     "type": "int",
+     "doc": "Alerts raised."
+    }
+   }
+  },
+  "mission.land_all": {
+   "level": "i",
+   "doc": "Land all was pressed or triggered.",
+   "fields": {
+    "reason": {
+     "type": "string",
+     "doc": "user, failsafe or a short code."
+    },
+    "drones": {
+     "type": "int",
+     "doc": "Drones told to land."
+    }
+   }
+  },
+  "preflight.result": {
+   "level": "i",
+   "doc": "Preflight result for one drone.",
+   "fields": {
+    "drone": {
+     "type": "string",
+     "doc": "Drone id."
+    },
+    "ok": {
+     "type": "bool",
+     "doc": "True when every check passed."
+    },
+    "problems": {
+     "type": "string[]",
+     "doc": "Failed rule ids, never free text."
+    }
+   }
+  },
+  "alert": {
+   "level": "i",
+   "doc": "A detection alert: score and place only.",
+   "fields": {
+    "score": {
+     "type": "number",
+     "doc": "Detection score."
+    },
+    "lat": {
+     "type": "number",
+     "doc": "Latitude.",
+     "location": "lat"
+    },
+    "lon": {
+     "type": "number",
+     "doc": "Longitude.",
+     "location": "lon"
+    }
+   }
+  },
+  "drone.tx": {
+   "level": "d",
+   "doc": "A command sent to a drone. Never payload bytes.",
+   "fields": {
+    "drone": {
+     "type": "string",
+     "doc": "Drone id."
+    },
+    "proto": {
+     "type": "string",
+     "doc": "Protocol id of the drone adapter, as the adapter names it (for example mavlink)."
+    },
+    "cmd": {
+     "type": "string",
+     "doc": "Command or message name."
+    },
+    "seq": {
+     "type": "int",
+     "doc": "Sequence number."
+    }
+   }
+  },
+  "drone.rx": {
+   "level": "d",
+   "doc": "A reply or message from a drone. Never payload bytes.",
+   "fields": {
+    "drone": {
+     "type": "string",
+     "doc": "Drone id."
+    },
+    "proto": {
+     "type": "string",
+     "doc": "Protocol id of the drone adapter, as the adapter names it (for example mavlink)."
+    },
+    "msg": {
+     "type": "string",
+     "doc": "Message or reply name."
+    },
+    "seq": {
+     "type": "int",
+     "doc": "Sequence number of the command it answers."
+    },
+    "latency_ms": {
+     "type": "int",
+     "doc": "Time since the command."
+    },
+    "result": {
+     "type": "string",
+     "doc": "Result code."
+    }
+   }
+  },
+  "link.lost": {
+   "level": "i",
+   "doc": "A drone link went silent.",
+   "fields": {
+    "drone": {
+     "type": "string",
+     "doc": "Drone id."
+    },
+    "proto": {
+     "type": "string",
+     "doc": "Protocol id of the drone adapter, as the adapter names it (for example mavlink)."
+    },
+    "silent_ms": {
+     "type": "int",
+     "doc": "Silence before the loss was declared."
+    },
+    "last_lat": {
+     "type": "number",
+     "doc": "Last known latitude.",
+     "location": "lat"
+    },
+    "last_lon": {
+     "type": "number",
+     "doc": "Last known longitude.",
+     "location": "lon"
+    }
+   }
+  },
+  "link.restored": {
+   "level": "i",
+   "doc": "A lost drone link came back.",
+   "fields": {
+    "drone": {
+     "type": "string",
+     "doc": "Drone id."
+    },
+    "after_ms": {
+     "type": "int",
+     "doc": "Time the link was lost."
+    }
+   }
+  },
+  "timer.start": {
+   "level": "d",
+   "doc": "A timer was started.",
+   "fields": {
+    "timer": {
+     "type": "string",
+     "doc": "Timer name."
+    },
+    "delay_ms": {
+     "type": "int",
+     "doc": "Delay."
+    }
+   }
+  },
+  "timer.fire": {
+   "level": "d",
+   "doc": "A timer fired.",
+   "fields": {
+    "timer": {
+     "type": "string",
+     "doc": "Timer name."
+    },
+    "late_ms": {
+     "type": "int",
+     "doc": "How late it fired."
+    }
+   }
+  },
+  "timer.cancel": {
+   "level": "d",
+   "doc": "A timer was cancelled.",
+   "fields": {
+    "timer": {
+     "type": "string",
+     "doc": "Timer name."
+    }
+   }
+  },
+  "retry": {
+   "level": "d",
+   "doc": "An operation is retried.",
+   "fields": {
+    "what": {
+     "type": "string",
+     "doc": "Operation name."
+    },
+    "attempt": {
+     "type": "int",
+     "doc": "Attempt number, from 1."
+    },
+    "delay_ms": {
+     "type": "int",
+     "doc": "Delay before the retry."
+    },
+    "reason": {
+     "type": "string",
+     "doc": "Short reason code."
+    }
+   }
+  },
+  "net.change": {
+   "level": "d",
+   "doc": "The network changed.",
+   "fields": {
+    "ifaces": {
+     "type": "string[]",
+     "doc": "Interface kinds, such as wifi and cellular. Never names or addresses."
+    },
+    "validated": {
+     "type": "bool",
+     "doc": "The default network has validated internet."
+    },
+    "bound": {
+     "type": "string",
+     "doc": "What drone sockets are bound to: wifi, none."
+    },
+    "wifi": {
+     "type": "bool",
+     "doc": "A Wi-Fi network is up."
+    },
+    "cellular": {
+     "type": "bool",
+     "doc": "A cellular network is up."
+    },
+    "internet": {
+     "type": "bool",
+     "doc": "Uploads have a route."
+    }
+   }
+  },
+  "error": {
+   "level": "e",
+   "doc": "An error with its scrubbed message and up to stack_max_frames app frames.",
+   "fields": {
+    "type": {
+     "type": "string",
+     "doc": "Error type name."
+    },
+    "msg": {
+     "type": "string",
+     "doc": "Scrubbed message."
+    },
+    "stack": {
+     "type": "string[]",
+     "doc": "App frames, innermost first."
+    },
+    "where": {
+     "type": "string",
+     "doc": "Code location or handler name."
+    }
+   }
+  },
+  "refusal": {
+   "level": "e",
+   "doc": "A drone or the core refused a command.",
+   "fields": {
+    "drone": {
+     "type": "string",
+     "doc": "Drone id."
+    },
+    "cmd": {
+     "type": "string",
+     "doc": "Command name."
+    },
+    "reason": {
+     "type": "string",
+     "doc": "Reason code."
+    }
+   }
+  },
+  "failsafe": {
+   "level": "e",
+   "doc": "A failsafe triggered.",
+   "fields": {
+    "kind": {
+     "type": "string",
+     "doc": "Failsafe kind."
+    },
+    "drone": {
+     "type": "string",
+     "doc": "Drone id."
+    },
+    "action": {
+     "type": "string",
+     "doc": "What the drone was told to do."
+    },
+    "lat": {
+     "type": "number",
+     "doc": "Latitude.",
+     "location": "lat"
+    },
+    "lon": {
+     "type": "number",
+     "doc": "Longitude.",
+     "location": "lon"
+    }
+   }
+  },
+  "diag.dropped": {
+   "level": "i",
+   "doc": "Records dropped by the rate limiter and unknown fields dropped by the allowlist, once a minute.",
+   "fields": {
+    "d": {
+     "type": "int",
+     "doc": "Debug records dropped."
+    },
+    "i": {
+     "type": "int",
+     "doc": "Info records dropped."
+    },
+    "e": {
+     "type": "int",
+     "doc": "Error records dropped."
+    },
+    "fields": {
+     "type": "int",
+     "doc": "Unknown fields dropped."
+    }
+   }
+  },
+  "diag.upload": {
+   "level": "i",
+   "doc": "Upload summary for one sink.",
+   "fields": {
+    "sink": {
+     "type": "string",
+     "doc": "sentry, firebase or grafana."
+    },
+    "batches": {
+     "type": "int",
+     "doc": "Batches sent."
+    },
+    "records": {
+     "type": "int",
+     "doc": "Records sent."
+    },
+    "bytes": {
+     "type": "int",
+     "doc": "Uncompressed bytes sent."
+    },
+    "failures": {
+     "type": "int",
+     "doc": "Failed attempts."
+    },
+    "dropped": {
+     "type": "int",
+     "doc": "Records dropped (rejected or evicted)."
+    }
+   }
+  },
+  "diag.consent": {
+   "level": "i",
+   "doc": "The sharing choice changed.",
+   "fields": {
+    "choice": {
+     "type": "string",
+     "doc": "on, off or pending.",
+     "values": [
+      "on",
+      "off",
+      "pending"
+     ]
+    },
+    "source": {
+     "type": "string",
+     "doc": "default, prompt or settings.",
+     "values": [
+      "default",
+      "prompt",
+      "settings"
+     ]
+    },
+    "text_version": {
+     "type": "int",
+     "doc": "Consent text version."
+    },
+    "verdict": {
+     "type": "string",
+     "doc": "Region verdict.",
+     "values": [
+      "default_on",
+      "consent_required",
+      "ask"
+     ]
+    }
+   }
+  },
+  "diag.level": {
+   "level": "i",
+   "doc": "The log detail setting changed.",
+   "fields": {
+    "detail": {
+     "type": "string",
+     "doc": "errors, normal or detailed.",
+     "values": [
+      "errors",
+      "normal",
+      "detailed"
+     ]
+    }
+   }
+  }
+ }
+}

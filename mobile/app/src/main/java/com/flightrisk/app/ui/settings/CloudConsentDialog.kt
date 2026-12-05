@@ -1,5 +1,6 @@
 package com.flightrisk.app.ui.settings
 
+import com.flightrisk.app.ui.exposeTestTagsAsResourceIds
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -17,6 +18,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -39,14 +41,15 @@ fun CloudConsentDialog(
     onDismiss: () -> Unit,
 ) {
     AlertDialog(
+        modifier = Modifier.exposeTestTagsAsResourceIds().testTag("settings.cloudConsent"),
         onDismissRequest = onDismiss,
         title = { Text(CloudConsentText.TITLE) },
         text = { Text(CloudConsentText.MESSAGE) },
         confirmButton = {
-            TextButton(onClick = onConfirm) { Text(CloudConsentText.CONFIRM) }
+            TextButton(onClick = onConfirm, modifier = Modifier.testTag("settings.cloudConsent.confirm")) { Text(CloudConsentText.CONFIRM) }
         },
         dismissButton = {
-            TextButton(onClick = onDismiss) { Text(CloudConsentText.CANCEL) }
+            TextButton(onClick = onDismiss, modifier = Modifier.testTag("settings.cloudConsent.cancel")) { Text(CloudConsentText.CANCEL) }
         },
     )
 }

@@ -32,7 +32,7 @@
 	<key>NSCameraUsageDescription</key>
 	<string>FlightRisk uses your camera to take the target photo.</string>
 	<key>NSLocalNetworkUsageDescription</key>
-	<string>FlightRisk connects to the ground station address you enter in Settings, over your local network, to show its status and send commands.</string>
+	<string>FlightRisk connects to your drones over their Wi-Fi, and to the ground station address you enter in Settings if you use one, to fly missions, show status and send commands.</string>
 	<key>NSLocationWhenInUseUsageDescription</key>
 	<string>FlightRisk attaches GPS coordinates to match alerts so you can navigate to the location.</string>
 	<key>NSPhotoLibraryUsageDescription</key>

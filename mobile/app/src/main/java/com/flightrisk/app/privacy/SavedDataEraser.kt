@@ -9,8 +9,8 @@ interface SavedRows {
 }
 
 /**
- * Deletes everything FlightRisk saved about searches: the database rows and
- * the files in the recordings and snapshots folders. The folders themselves
+ * Deletes everything FlightRisk saved about searches and missions: the database rows and
+ * the files in the recordings, snapshots and mission folders. The folders themselves
  * are kept.
  */
 class SavedDataEraser(
@@ -32,6 +32,16 @@ class SavedDataEraser(
     }
 
     companion object {
+        /**
+         * The folders "Delete local data" empties: recordings, snapshots and the phone mission's folder (mission logs
+         * and the saved drone list). The folders themselves are kept.
+         */
+        fun directoriesIn(filesDir: File): List<File> = listOf(
+            File(filesDir, "recordings"),
+            File(filesDir, "snapshots"),
+            File(filesDir, "missions"),
+        )
+
         /** Deletes every file below [dir], keeping [dir]. Returns (deleted, failed). */
         fun deleteContents(dir: File): Pair<Int, Int> {
             var deleted = 0

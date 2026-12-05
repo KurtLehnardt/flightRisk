@@ -1,0 +1,383 @@
+{
+  "v": 1,
+  "spec": "docs/design/phone-mission/spec.md section 6",
+  "about": "Hand-authored preflight cases with no Python source: the GCS failsafe check (gcs), return floor changes (floor) and the takeoff battery check (takeoff_battery). The Python failsafe_problems port is covered by failsafe_vectors.json; these cases add what the phone needs on top.",
+  "semantics": [
+    "gcs: 'params' maps a parameter name to its value as read (PARAM_VALUE decoded per MAV-13); a name that is not listed is unreadable (refused or timed out, MAV-15). 'problems' is the exact list, in check order.",
+    "gcs, ArduPilot checks in order: FS_GCS_ENABLE, FS_GCS_TIMEOUT, FS_OPTIONS, then the GCS sysid read with the names SYSID_MYGCS then MAV_GCS_SYSID (MAV-16); MAV_GCS_SYSID_HI is read only after MAV_GCS_SYSID.",
+    "gcs, PX4 checks in order: NAV_DLL_ACT, COM_DL_LOSS_T, COM_DLL_EXCEPT. PX4 accepts any GCS-type heartbeat, so there is no sysid check.",
+    "floor: the change from current_pct to requested_pct; 'expect' is the result and the allowed range.",
+    "takeoff_battery: 'problems' in the order battery_below_takeoff, battery_not_above_floor."
+  ],
+  "gcs": [
+    {
+      "id": "gcs.ap46.ok",
+      "title": "ArduCopter 4.6 defaults with FS_GCS_ENABLE 1 pass",
+      "rules": ["S-GCS"],
+      "autopilot": "ardupilot",
+      "params": {"FS_GCS_ENABLE": 1, "FS_GCS_TIMEOUT": 5, "FS_OPTIONS": 16, "SYSID_MYGCS": 255},
+      "problems": [],
+      "note": "FS_OPTIONS 16 (bit 4, continue in pilot-controlled modes) is the ArduCopter default and allowed: the mission never flies a pilot-controlled mode."
+    },
+    {
+      "id": "gcs.ap47.ok",
+      "title": "ArduCopter 4.7 with MAV_GCS_SYSID 255 passes",
+      "rules": ["S-GCS"],
+      "autopilot": "ardupilot",
+      "params": {"FS_GCS_ENABLE": 1, "FS_GCS_TIMEOUT": 5, "FS_OPTIONS": 16, "MAV_GCS_SYSID": 255, "MAV_GCS_SYSID_HI": 0},
+      "problems": []
+    },
+    {
+      "id": "gcs.ap.smartrtl_or_rtl",
+      "title": "FS_GCS_ENABLE 3 (SmartRTL or RTL) returns home",
+      "rules": ["S-GCS"],
+      "autopilot": "ardupilot",
+      "params": {"FS_GCS_ENABLE": 3, "FS_GCS_TIMEOUT": 5, "FS_OPTIONS": 16, "SYSID_MYGCS": 255},
+      "problems": []
+    },
+    {
+      "id": "gcs.ap.land_start_or_rtl",
+      "title": "FS_GCS_ENABLE 6 (DO_LAND_START or RTL) returns home",
+      "rules": ["S-GCS"],
+      "autopilot": "ardupilot",
+      "params": {"FS_GCS_ENABLE": 6, "FS_GCS_TIMEOUT": 5, "FS_OPTIONS": 16, "SYSID_MYGCS": 255},
+      "problems": [],
+      "note": "FlightRisk missions carry no DO_LAND_START, so 6 is RTL."
+    },
+    {
+      "id": "gcs.ap.disabled",
+      "title": "FS_GCS_ENABLE 0 is refused",
+      "rules": ["S-GCS"],
+      "autopilot": "ardupilot",
+      "params": {"FS_GCS_ENABLE": 0, "FS_GCS_TIMEOUT": 5, "FS_OPTIONS": 16, "SYSID_MYGCS": 255},
+      "problems": [{"code": "gcs_action_not_return", "param": "FS_GCS_ENABLE", "value": 0}]
+    },
+    {
+      "id": "gcs.ap.smartrtl_or_land",
+      "title": "FS_GCS_ENABLE 4 (SmartRTL or land) is refused: it may land in place",
+      "rules": ["S-GCS"],
+      "autopilot": "ardupilot",
+      "params": {"FS_GCS_ENABLE": 4, "FS_GCS_TIMEOUT": 5, "FS_OPTIONS": 16, "SYSID_MYGCS": 255},
+      "problems": [{"code": "gcs_action_not_return", "param": "FS_GCS_ENABLE", "value": 4}]
+    },
+    {
+      "id": "gcs.ap.land",
+      "title": "FS_GCS_ENABLE 5 (land) is refused",
+      "rules": ["S-GCS"],
+      "autopilot": "ardupilot",
+      "params": {"FS_GCS_ENABLE": 5, "FS_GCS_TIMEOUT": 5, "FS_OPTIONS": 16, "SYSID_MYGCS": 255},
+      "problems": [{"code": "gcs_action_not_return", "param": "FS_GCS_ENABLE", "value": 5}]
+    },
+    {
+      "id": "gcs.ap.removed_value",
+      "title": "FS_GCS_ENABLE 2 (removed in 4.0) is refused",
+      "rules": ["S-GCS"],
+      "autopilot": "ardupilot",
+      "params": {"FS_GCS_ENABLE": 2, "FS_GCS_TIMEOUT": 5, "FS_OPTIONS": 16, "SYSID_MYGCS": 255},
+      "problems": [{"code": "gcs_action_not_return", "param": "FS_GCS_ENABLE", "value": 2}]
+    },
+    {
+      "id": "gcs.ap.not_whole",
+      "title": "A non-integer FS_GCS_ENABLE is refused",
+      "rules": ["S-GCS"],
+      "autopilot": "ardupilot",
+      "params": {"FS_GCS_ENABLE": 1.5, "FS_GCS_TIMEOUT": 5, "FS_OPTIONS": 16, "SYSID_MYGCS": 255},
+      "problems": [{"code": "gcs_action_not_return", "param": "FS_GCS_ENABLE", "value": 1.5}]
+    },
+    {
+      "id": "gcs.ap.timeout_zero",
+      "title": "FS_GCS_TIMEOUT 0 is refused",
+      "rules": ["S-GCS"],
+      "autopilot": "ardupilot",
+      "params": {"FS_GCS_ENABLE": 1, "FS_GCS_TIMEOUT": 0, "FS_OPTIONS": 16, "SYSID_MYGCS": 255},
+      "problems": [{"code": "gcs_timeout_unset", "param": "FS_GCS_TIMEOUT", "value": 0}]
+    },
+    {
+      "id": "gcs.ap.continue_in_auto",
+      "title": "FS_OPTIONS bit 1 (continue in Auto on GCS loss) is refused",
+      "rules": ["S-GCS"],
+      "autopilot": "ardupilot",
+      "params": {"FS_GCS_ENABLE": 1, "FS_GCS_TIMEOUT": 5, "FS_OPTIONS": 18, "SYSID_MYGCS": 255},
+      "problems": [{"code": "gcs_continues_mission", "param": "FS_OPTIONS", "value": 18}]
+    },
+    {
+      "id": "gcs.ap.sysid_46_mismatch",
+      "title": "SYSID_MYGCS 254 does not accept the phone's sysid 255",
+      "rules": ["S-GCS"],
+      "autopilot": "ardupilot",
+      "params": {"FS_GCS_ENABLE": 1, "FS_GCS_TIMEOUT": 5, "FS_OPTIONS": 16, "SYSID_MYGCS": 254},
+      "problems": [{"code": "gcs_sysid_mismatch", "param": "SYSID_MYGCS", "value": 254}]
+    },
+    {
+      "id": "gcs.ap.sysid_47_range",
+      "title": "MAV_GCS_SYSID 250 with MAV_GCS_SYSID_HI 255 accepts 255",
+      "rules": ["S-GCS"],
+      "autopilot": "ardupilot",
+      "params": {"FS_GCS_ENABLE": 1, "FS_GCS_TIMEOUT": 5, "FS_OPTIONS": 16, "MAV_GCS_SYSID": 250, "MAV_GCS_SYSID_HI": 255},
+      "problems": []
+    },
+    {
+      "id": "gcs.ap.sysid_47_single",
+      "title": "MAV_GCS_SYSID 250 with MAV_GCS_SYSID_HI 0 accepts only 250",
+      "rules": ["S-GCS"],
+      "autopilot": "ardupilot",
+      "params": {"FS_GCS_ENABLE": 1, "FS_GCS_TIMEOUT": 5, "FS_OPTIONS": 16, "MAV_GCS_SYSID": 250, "MAV_GCS_SYSID_HI": 0},
+      "problems": [{"code": "gcs_sysid_mismatch", "param": "MAV_GCS_SYSID", "value": 250}]
+    },
+    {
+      "id": "gcs.ap.sysid_47_hi_unreadable",
+      "title": "MAV_GCS_SYSID 250 with MAV_GCS_SYSID_HI unreadable is refused",
+      "rules": ["S-GCS"],
+      "autopilot": "ardupilot",
+      "params": {"FS_GCS_ENABLE": 1, "FS_GCS_TIMEOUT": 5, "FS_OPTIONS": 16, "MAV_GCS_SYSID": 250},
+      "problems": [{"code": "gcs_sysid_mismatch", "param": "MAV_GCS_SYSID", "value": 250}]
+    },
+    {
+      "id": "gcs.ap.sysid_unreadable",
+      "title": "Neither GCS sysid name readable fails closed",
+      "rules": ["S-GCS"],
+      "autopilot": "ardupilot",
+      "params": {"FS_GCS_ENABLE": 1, "FS_GCS_TIMEOUT": 5, "FS_OPTIONS": 16},
+      "problems": [{"code": "unreadable", "param": "SYSID_MYGCS / MAV_GCS_SYSID", "value": null}]
+    },
+    {
+      "id": "gcs.ap.all_unreadable",
+      "title": "Every parameter unreadable: one problem per check, in order",
+      "rules": ["S-GCS"],
+      "autopilot": "ardupilot",
+      "params": {},
+      "problems": [
+        {"code": "unreadable", "param": "FS_GCS_ENABLE", "value": null},
+        {"code": "unreadable", "param": "FS_GCS_TIMEOUT", "value": null},
+        {"code": "unreadable", "param": "FS_OPTIONS", "value": null},
+        {"code": "unreadable", "param": "SYSID_MYGCS / MAV_GCS_SYSID", "value": null}
+      ]
+    },
+    {
+      "id": "gcs.px4.ok",
+      "title": "PX4 with NAV_DLL_ACT 2 passes",
+      "rules": ["S-GCS"],
+      "autopilot": "px4",
+      "params": {"NAV_DLL_ACT": 2, "COM_DL_LOSS_T": 10, "COM_DLL_EXCEPT": 0},
+      "problems": []
+    },
+    {
+      "id": "gcs.px4.land",
+      "title": "NAV_DLL_ACT 3 (land) is refused",
+      "rules": ["S-GCS"],
+      "autopilot": "px4",
+      "params": {"NAV_DLL_ACT": 3, "COM_DL_LOSS_T": 10, "COM_DLL_EXCEPT": 0},
+      "problems": [{"code": "gcs_action_not_return", "param": "NAV_DLL_ACT", "value": 3}]
+    },
+    {
+      "id": "gcs.px4.disabled",
+      "title": "NAV_DLL_ACT 0 is refused, and COM_DL_LOSS_T 0 too",
+      "rules": ["S-GCS"],
+      "autopilot": "px4",
+      "params": {"NAV_DLL_ACT": 0, "COM_DL_LOSS_T": 0, "COM_DLL_EXCEPT": 0},
+      "problems": [{"code": "gcs_action_not_return", "param": "NAV_DLL_ACT", "value": 0}, {"code": "gcs_timeout_unset", "param": "COM_DL_LOSS_T", "value": 0}]
+    },
+    {
+      "id": "gcs.px4.except_mission",
+      "title": "COM_DLL_EXCEPT bit 0 (Mission) is refused",
+      "rules": ["S-GCS"],
+      "autopilot": "px4",
+      "params": {"NAV_DLL_ACT": 2, "COM_DL_LOSS_T": 10, "COM_DLL_EXCEPT": 1},
+      "problems": [{"code": "gcs_continues_mission", "param": "COM_DLL_EXCEPT", "value": 1}]
+    },
+    {
+      "id": "gcs.px4.except_hold",
+      "title": "COM_DLL_EXCEPT bit 1 (Hold) is refused: a match hold must still return on loss",
+      "rules": ["S-GCS"],
+      "autopilot": "px4",
+      "params": {"NAV_DLL_ACT": 2, "COM_DL_LOSS_T": 10, "COM_DLL_EXCEPT": 2},
+      "problems": [{"code": "gcs_continues_mission", "param": "COM_DLL_EXCEPT", "value": 2}]
+    },
+    {
+      "id": "gcs.px4.except_offboard",
+      "title": "COM_DLL_EXCEPT bit 2 (Offboard) is allowed: the phone never flies Offboard",
+      "rules": ["S-GCS"],
+      "autopilot": "px4",
+      "params": {"NAV_DLL_ACT": 2, "COM_DL_LOSS_T": 10, "COM_DLL_EXCEPT": 4},
+      "problems": []
+    },
+    {
+      "id": "gcs.px4.unreadable",
+      "title": "Unreadable PX4 parameters fail closed",
+      "rules": ["S-GCS"],
+      "autopilot": "px4",
+      "params": {"NAV_DLL_ACT": 2},
+      "problems": [{"code": "unreadable", "param": "COM_DL_LOSS_T", "value": null}, {"code": "unreadable", "param": "COM_DLL_EXCEPT", "value": null}]
+    },
+    {
+      "id": "gcs.unknown_autopilot",
+      "title": "Any other autopilot is refused",
+      "rules": ["S-GCS"],
+      "autopilot": "other",
+      "params": {},
+      "problems": [{"code": "autopilot_unknown", "param": null, "value": null}]
+    }
+  ],
+  "floor": [
+    {
+      "id": "floor.raise_free",
+      "title": "Raising the floor needs no confirmation",
+      "rules": ["S-BATTERY"],
+      "profile": "generic_multirotor",
+      "current_pct": 30,
+      "requested_pct": 40,
+      "registry_lo_pct": 20,
+      "registry_hi_pct": 90,
+      "critical_pct": 15,
+      "confirmed": false,
+      "expect": {"result": "ok", "min_pct": 20, "max_pct": 90}
+    },
+    {
+      "id": "floor.same",
+      "title": "Keeping the floor is no change",
+      "rules": ["S-BATTERY"],
+      "profile": "tello",
+      "current_pct": 25,
+      "requested_pct": 25,
+      "registry_lo_pct": 15,
+      "registry_hi_pct": 90,
+      "critical_pct": 15,
+      "confirmed": false,
+      "expect": {"result": "ok", "min_pct": 16, "max_pct": 90}
+    },
+    {
+      "id": "floor.raise_above_max",
+      "title": "Above the registry's upper bound is refused",
+      "rules": ["S-BATTERY"],
+      "profile": "generic_multirotor",
+      "current_pct": 30,
+      "requested_pct": 91,
+      "registry_lo_pct": 20,
+      "registry_hi_pct": 90,
+      "critical_pct": 15,
+      "confirmed": true,
+      "expect": {"result": "refused", "min_pct": 20, "max_pct": 90}
+    },
+    {
+      "id": "floor.lower_asks",
+      "title": "Lowering asks for a confirmation",
+      "rules": ["S-BATTERY"],
+      "profile": "generic_multirotor",
+      "current_pct": 30,
+      "requested_pct": 20,
+      "registry_lo_pct": 20,
+      "registry_hi_pct": 90,
+      "critical_pct": 15,
+      "confirmed": false,
+      "expect": {"result": "needs_confirmation", "min_pct": 20, "max_pct": 90}
+    },
+    {
+      "id": "floor.lower_confirmed",
+      "title": "Lowering to 20 % after the confirmation",
+      "rules": ["S-BATTERY"],
+      "profile": "generic_multirotor",
+      "current_pct": 30,
+      "requested_pct": 20,
+      "registry_lo_pct": 20,
+      "registry_hi_pct": 90,
+      "critical_pct": 15,
+      "confirmed": true,
+      "expect": {"result": "ok", "min_pct": 20, "max_pct": 90}
+    },
+    {
+      "id": "floor.lower_below_registry",
+      "title": "Below the registry's 20 % is refused even when confirmed",
+      "rules": ["S-BATTERY"],
+      "profile": "generic_multirotor",
+      "current_pct": 30,
+      "requested_pct": 19,
+      "registry_lo_pct": 20,
+      "registry_hi_pct": 90,
+      "critical_pct": 15,
+      "confirmed": true,
+      "expect": {"result": "refused", "min_pct": 20, "max_pct": 90}
+    },
+    {
+      "id": "floor.tello_16",
+      "title": "A Tello may go to 16 % after the confirmation",
+      "rules": ["S-BATTERY"],
+      "profile": "tello",
+      "current_pct": 25,
+      "requested_pct": 16,
+      "registry_lo_pct": 15,
+      "registry_hi_pct": 90,
+      "critical_pct": 15,
+      "confirmed": true,
+      "expect": {"result": "ok", "min_pct": 16, "max_pct": 90}
+    },
+    {
+      "id": "floor.tello_critical",
+      "title": "A Tello may not go to its 15 % critical level, though the registry allows 15",
+      "rules": ["S-BATTERY"],
+      "profile": "tello",
+      "current_pct": 25,
+      "requested_pct": 15,
+      "registry_lo_pct": 15,
+      "registry_hi_pct": 90,
+      "critical_pct": 15,
+      "confirmed": true,
+      "expect": {"result": "refused", "min_pct": 16, "max_pct": 90}
+    }
+  ],
+  "takeoff_battery": [
+    {
+      "id": "takeoff_battery.ok",
+      "title": "31 % with a 30 % floor may take off",
+      "rules": ["S-BATTERY", "M-CHECK"],
+      "battery_pct": 31,
+      "floor_pct": 30,
+      "min_takeoff_pct": 30,
+      "problems": []
+    },
+    {
+      "id": "takeoff_battery.at_floor",
+      "title": "30 % with a 30 % floor may not: it must be above the floor",
+      "rules": ["S-BATTERY", "M-CHECK"],
+      "battery_pct": 30,
+      "floor_pct": 30,
+      "min_takeoff_pct": 30,
+      "problems": ["battery_not_above_floor"]
+    },
+    {
+      "id": "takeoff_battery.below_min",
+      "title": "29 % is below the 30 % takeoff minimum",
+      "rules": ["S-BATTERY", "M-CHECK"],
+      "battery_pct": 29,
+      "floor_pct": 25,
+      "min_takeoff_pct": 30,
+      "problems": ["battery_below_takeoff"]
+    },
+    {
+      "id": "takeoff_battery.high_floor",
+      "title": "50 % with a raised 60 % floor may not take off",
+      "rules": ["S-BATTERY", "M-CHECK"],
+      "battery_pct": 50,
+      "floor_pct": 60,
+      "min_takeoff_pct": 30,
+      "problems": ["battery_not_above_floor"]
+    },
+    {
+      "id": "takeoff_battery.both",
+      "title": "20 % with a 25 % floor fails both",
+      "rules": ["S-BATTERY", "M-CHECK"],
+      "battery_pct": 20,
+      "floor_pct": 25,
+      "min_takeoff_pct": 30,
+      "problems": ["battery_below_takeoff", "battery_not_above_floor"]
+    },
+    {
+      "id": "takeoff_battery.unknown",
+      "title": "No battery reading fails closed",
+      "rules": ["S-BATTERY", "M-CHECK"],
+      "battery_pct": null,
+      "floor_pct": 25,
+      "min_takeoff_pct": 30,
+      "problems": ["battery_unknown"]
+    }
+  ]
+}
