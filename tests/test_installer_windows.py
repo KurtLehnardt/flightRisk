@@ -16,6 +16,7 @@ import shutil
 import subprocess
 import sys
 import tempfile
+import threading
 import time
 from pathlib import Path
 
@@ -458,7 +459,18 @@ def test_uninstall_takes_the_install_lock(winbox: WinBox):
     uninstall = winbox.app_dir / "installer" / "windows" / "uninstall.ps1"
     proc = subprocess.Popen(["pwsh", "-NoProfile", "-File", str(uninstall)], env=winbox.env(),
                             stdin=subprocess.PIPE, stdout=subprocess.PIPE, stderr=subprocess.STDOUT, text=True)
+    watchdog = threading.Timer(60, proc.kill)
+    watchdog.start()
     try:
+        # Probe only once the uninstaller has reached its question (it takes the lock first). A probe made
+        # earlier can win the lock itself while pwsh is still starting, and the uninstaller then refuses
+        # with "install-running" and exits, so the lock is never seen held.
+        asked = False
+        for line in proc.stdout:
+            if line.startswith("Kept: .flightrisk"):
+                asked = True
+                break
+        assert asked, "the uninstaller reached its question"
         deadline = time.time() + 30
         held = False
         while time.time() < deadline and not held:
@@ -467,6 +479,7 @@ def test_uninstall_takes_the_install_lock(winbox: WinBox):
             time.sleep(0.3)
         assert held, "the uninstaller holds the install lock while it asks"
     finally:
+        watchdog.cancel()
         proc.communicate("no\n", timeout=60)
     assert winbox.app_dir.exists()
 

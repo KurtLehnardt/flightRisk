@@ -258,8 +258,12 @@ final class MissionRunnerTests: XCTestCase {
         tello.handler = { text in text == "land" ? TelloReply(nil) : TelloReply("ok") }
         let started = Date()
         let unanswered = await runner.appStopAndWait(timeoutMs: 300)
+        let elapsed = Date().timeIntervalSince(started)
         XCTAssertEqual(unanswered, ["t1"])
-        XCTAssertLessThan(Date().timeIntervalSince(started), 2.0)
+        XCTAssertLessThan(elapsed, 2.0)
+        // The land packet travels over loopback UDP and is read asynchronously, so wait for it before asserting.
+        await wait("land packet") { tello.received.contains("land") }
+        XCTAssertTrue(tello.received.contains("land"))
     }
 
     func testATelloThatReportsNoTemperatureIsNotClearedToTakeOff() async throws {
