@@ -253,9 +253,10 @@ final class MissionRunnerTests: XCTestCase {
     func testAppStopWaitIsBoundedWhenTheTelloNeverAnswers() async throws {
         let tello = LoopbackTello(); closers.append { tello.close() }
         try await readyTello(tello)
+        // Set before flying: if the mission's own land went out under the answering handler, its ack would leave nothing unanswered.
+        tello.handler = { text in text == "land" ? TelloReply(nil) : TelloReply("ok") }
         _ = await runner.fly(targetSet: true)
         await wait("airborne") { await self.drone("t1")?.state.isInFlight == true }
-        tello.handler = { text in text == "land" ? TelloReply(nil) : TelloReply("ok") }
         let started = Date()
         let unanswered = await runner.appStopAndWait(timeoutMs: 300)
         let elapsed = Date().timeIntervalSince(started)
